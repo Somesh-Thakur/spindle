@@ -2250,7 +2250,7 @@
 }
 .speaker-lock-time {
   font-family: var(--display);
-  font-size: clamp(88px, 22vw, 180px);
+  font-size: clamp(72px, 16vw, 140px);
   font-weight: 800;
   line-height: 1;
   letter-spacing: -0.03em;
