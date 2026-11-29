@@ -2214,3 +2214,64 @@
     display: block;
   }
 }
+
+/* ---------- Spindle Speaker tablet app (lib/speaker.ts): light and smooth ---------- */
+/* Blurs and endless animations are what make the old tablet lag and drain its battery. */
+.speaker-app *,
+.speaker-app *::before,
+.speaker-app *::after {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  animation-duration: 0.001s !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.12s !important;
+}
+.speaker-app .glass {
+  background: rgba(16, 14, 22, 0.96) !important;
+}
+/* Huge blurred cover art behind the player and artist pages: the costliest thing to draw. */
+.speaker-app .full-bg img,
+.speaker-app .artist-hero-bg img {
+  display: none !important;
+}
+
+.speaker-lock {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 6px;
+  background: #000;
+  color: #d8d6de;
+  text-align: center;
+  user-select: none;
+}
+.speaker-lock-time {
+  font-family: var(--display);
+  font-size: clamp(88px, 22vw, 180px);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: #f4f4f5;
+}
+.speaker-lock-date {
+  font-size: 22px;
+  opacity: 0.6;
+}
+.speaker-lock-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 56px;
+  font-family: var(--display);
+  font-size: 24px;
+  font-weight: 800;
+}
+.speaker-lock-hint {
+  max-width: 420px;
+  margin-top: 14px;
+  font-size: 15px;
+  opacity: 0.45;
+}

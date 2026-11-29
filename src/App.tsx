@@ -1,3 +1,5 @@
+import { isSpeakerApp } from './lib/speaker'
+import { SpeakerLock } from './components/SpeakerLock'
 import { useConnect } from './lib/connectState'
 import { AnimatePresence, LayoutGroup, motion } from 'framer-motion'
 import { Suspense, useEffect, useRef, useState } from 'react'
@@ -97,7 +99,9 @@ function Shell() {
   const remote = useConnect((c) => !!c.target)
   const hasTrack = !!useCurrent()
   const hasVideo = usePlayer((s) => s.mode === 'yt' && s.videoStarted && !s.videoHidden)
-  const { customCursor, intro, liveBackground } = usePlayer(useShallow((s) => ({ customCursor: s.customCursor, intro: s.intro, liveBackground: s.liveBackground })))
+  const prefs = usePlayer(useShallow((s) => ({ customCursor: s.customCursor, intro: s.intro, liveBackground: s.liveBackground })))
+  // The tablet speaker keeps it light: no moving background, cursor or opening animation.
+  const { customCursor, intro, liveBackground } = isSpeakerApp ? { customCursor: false, intro: false, liveBackground: false } : prefs
 
   useEffect(() => {
     mainRef.current?.scrollTo({ top: 0 })
@@ -189,6 +193,7 @@ function Shell() {
       <Welcome />
       {customCursor && <Cursor />}
       {intro && <Intro />}
+      {isSpeakerApp && <SpeakerLock />}
     </div>
     </LayoutGroup>
   )

@@ -1,3 +1,4 @@
+import { isSpeakerApp, startSpeakerApp } from './lib/speaker'
 import { MotionConfig } from 'framer-motion'
 import React from 'react'
 import ReactDOM from 'react-dom/client'
@@ -67,6 +68,9 @@ startErrorReporting()
 // Discord status, tray and media keys in the desktop app.
 startDesktop()
 
+// The tablet speaker app: light mode, lock screen, screen on while playing.
+startSpeakerApp()
+
 // Spindle Connect: play on your other devices, with this one as the remote.
 startConnect()
 
@@ -99,7 +103,7 @@ if (import.meta.env.DEV) Object.assign(window, { __player: usePlayer })
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-    <MotionConfig reducedMotion="user">
+    <MotionConfig reducedMotion={isSpeakerApp ? 'always' : 'user'}>
       {/* Hash routing keeps deep links working on any free static host. */}
       {/* Desktop app only: the window's title bar and update notice, outside the app so they survive a crash. */}
       <TitleBar />

@@ -11,6 +11,9 @@ export const supabase: SupabaseClient | null =
     ? createClient(url, key, {
         // PKCE puts the confirmation code in ?code=, which leaves the router's #/path alone.
         auth: { flowType: 'pkce', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: 'aura:auth' },
+        // The tablet speaker listens with its screen off, when the browser slows timers right down:
+        // a worker keeps the realtime connection's heartbeat on time so it can still be woken.
+        realtime: /SpindleSpeaker/.test(navigator.userAgent) ? { worker: true } : undefined,
       })
     : null
 
