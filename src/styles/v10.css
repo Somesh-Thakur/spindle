@@ -2234,6 +2234,12 @@
 .speaker-app .artist-hero-bg img {
   display: none !important;
 }
+/* In its place, a solid background tinted with the song's colours (plain gradients are cheap). */
+.speaker-app .full {
+  background: radial-gradient(120% 70% at 50% 0%, color-mix(in srgb, var(--art-glow, #7a5cff) 55%, transparent), transparent 70%),
+    radial-gradient(100% 60% at 50% 100%, color-mix(in srgb, var(--art-accent, #ff4f79) 30%, transparent), transparent 70%),
+    color-mix(in srgb, var(--art-base, #2a1d5c) 55%, #07060b);
+}
 
 .speaker-lock {
   position: fixed;
