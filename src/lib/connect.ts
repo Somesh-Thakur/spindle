@@ -62,9 +62,10 @@ export const deviceId: string = (() => {
   return id
 })()
 
-/** The Spindle Speaker app on the tablet opens Spindle with ?speaker=1. */
+/** The Spindle Speaker tablet app (its browser adds "SpindleSpeaker", and it opens ?speaker=1). */
 export function isSpeaker() {
-  if (new URLSearchParams(location.search).get('speaker') === '1') {
+  // The app's own browser says so too, which survives signing in (the address loses ?speaker=1).
+  if (/SpindleSpeaker/.test(navigator.userAgent) || new URLSearchParams(location.search).get('speaker') === '1') {
     try {
       localStorage.setItem(SPEAKER_KEY, '1')
     } catch {
