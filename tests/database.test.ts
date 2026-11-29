@@ -24,6 +24,13 @@ beforeAll(async () => {
     alter default privileges in schema public grant all on tables to authenticated, anon;
     alter default privileges in schema public grant execute on functions to authenticated, anon;
     create publication supabase_realtime;
+    -- Supabase Realtime's private-channel messages (Spindle Connect's policies sit on it).
+    create schema realtime;
+    create table realtime.messages (topic text, extension text, payload jsonb);
+    alter table realtime.messages enable row level security;
+    grant usage on schema realtime to authenticated, anon;
+    grant select, insert on realtime.messages to authenticated, anon;
+    create function realtime.topic() returns text language sql stable as $$ select current_setting('realtime.topic', true) $$;
     create schema net;
     create table net.sent (url text, body jsonb);
     create function net.http_post(url text, body jsonb, headers jsonb) returns bigint language sql as $$ insert into net.sent values (url, body) returning 1 $$;
@@ -228,5 +235,19 @@ describe('insights', () => {
     expect(i.days).toHaveLength(30)
     expect(i.countries).toEqual(expect.arrayContaining([{ country: 'US', visitors: 1 }]))
     expect(i.sources).toEqual(expect.arrayContaining([{ source: 'google.com', visitors: 1 }]))
+  })
+})
+
+describe('Spindle Connect', () => {
+  /** Send on a channel as a listener; realtime sets the topic for each message. */
+  const sendOn = async (uid: string | null, topic: string) => {
+    await db.query(`select set_config('realtime.topic', $1, false)`, [topic])
+    return as(uid, `insert into realtime.messages values ($1, 'broadcast', '{}')`, [topic])
+  }
+
+  it('lets your devices use your own channel only', async () => {
+    await expect(sendOn(ME, `connect:${ME}`)).resolves.toBeDefined()
+    await expect(sendOn(ME, `connect:${YOU}`)).rejects.toThrow(/row-level security/)
+    await expect(sendOn(null, `connect:${ME}`)).rejects.toThrow()
   })
 })
