@@ -6,11 +6,15 @@ export type Platform = 'ios' | 'android' | 'other'
 
 const ua = navigator.userAgent
 
-export const platform: Platform =
-  /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? 'ios' : /Android/.test(ua) ? 'android' : 'other'
+/** The Spindle Speaker tablet app (spindle-speaker/) is already an app: no install tips there. */
+const speakerApp = /SpindleSpeaker/.test(ua)
+
+export const platform: Platform = speakerApp
+  ? 'other'
+  : /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? 'ios' : /Android/.test(ua) ? 'android' : 'other'
 
 /** Instagram, Facebook, Snapchat and similar open links in their own browser, which can't install apps. */
-export const inAppBrowser = /Instagram|FBAN|FBAV|FB_IAB|Snapchat|Line\/|Twitter|TikTok|musical_ly|; wv\)/.test(ua)
+export const inAppBrowser = !speakerApp && /Instagram|FBAN|FBAV|FB_IAB|Snapchat|Line\/|Twitter|TikTok|musical_ly|; wv\)/.test(ua)
 
 /** Which app's browser, for the instructions. */
 export const inAppName = /Instagram/.test(ua) ? 'Instagram' : /FBAN|FBAV|FB_IAB/.test(ua) ? 'Facebook' : /Snapchat/.test(ua) ? 'Snapchat' : 'this app'
