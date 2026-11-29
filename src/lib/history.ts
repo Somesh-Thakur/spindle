@@ -1,6 +1,7 @@
 // Listening history: what was played, when, and for how long. It feeds the
 // Stats page and playlist play counts. A play counts once you've listened to
 // 30 seconds of a song (half of it, for short previews), like Spotify.
+import { isRemote } from './connectState'
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { usePlayer } from '../store/player'
@@ -72,7 +73,8 @@ export function startHistory() {
       recorded = false
       started = Date.now()
     }
-    if (!t || !s.isPlaying || s.buffering || s.resolving) return
+    // The remote for another device: that one counts the play.
+    if (!t || !s.isPlaying || s.buffering || s.resolving || isRemote()) return
     listened += 1
     const needed = Math.min(30, Math.max(10, (t.duration || 60) * 0.5))
     if (!recorded && listened >= needed) {

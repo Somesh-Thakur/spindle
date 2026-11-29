@@ -10,6 +10,7 @@ import { YT_STATE, yt, ytPlayer } from '../lib/yt'
 import { DEFAULT_PALETTE, useCurrent, usePlayer } from '../store/player'
 import { toast } from './Toast'
 import { applyVolume } from '../lib/fade'
+import { useConnect } from '../lib/connectState'
 
 const st = usePlayer.setState
 const get = usePlayer.getState
@@ -378,6 +379,9 @@ export function AudioEngine() {
 }
 
 export function seek(sec: number) {
+  // The remote for another device: that one seeks.
+  const remote = useConnect.getState()
+  if (remote.target) return remote.remoteSeek?.(Math.max(0, sec))
   const d = totalTime(get().duration)
   const t = Math.max(0, Math.min(d - 0.5, sec))
   seekTo(t)

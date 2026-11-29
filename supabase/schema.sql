@@ -641,3 +641,13 @@ end $$;
 
 revoke execute on function public.family_members(), public.family_add(text, text), public.family_set_password(uuid, text), public.family_remove(uuid) from public, anon;
 grant execute on function public.family_members(), public.family_add(text, text), public.family_set_password(uuid, text), public.family_remove(uuid) to authenticated;
+
+-- ---------- Spindle Connect (src/lib/connect.ts) ----------
+-- Each account's devices talk on a private realtime channel "connect:<user id>".
+-- Only that account can listen or send on it.
+drop policy if exists "connect: own channel read" on realtime.messages;
+create policy "connect: own channel read" on realtime.messages for select to authenticated
+  using (realtime.topic() = 'connect:' || auth.uid()::text);
+drop policy if exists "connect: own channel write" on realtime.messages;
+create policy "connect: own channel write" on realtime.messages for insert to authenticated
+  with check (realtime.topic() = 'connect:' || auth.uid()::text);

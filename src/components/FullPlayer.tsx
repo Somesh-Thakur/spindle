@@ -1,3 +1,4 @@
+import { ConnectButton } from './Connect'
 import { AnimatePresence, motion, useDragControls } from 'framer-motion'
 import { ChevronDown, Disc3, Eye, EyeOff, Heart, ListMusic, Mic2, Captions, Video, Share } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
@@ -120,6 +121,7 @@ function Sheet() {
           <button className={`ctl ctl-minor ${panel === 'queue' ? 'is-on' : ''}`} onClick={() => togglePanel('queue')} aria-pressed={panel === 'queue'} aria-label="Up next">
             <ListMusic size={18} />
           </button>
+          <ConnectButton size={18} />
         </div>
       </header>
 

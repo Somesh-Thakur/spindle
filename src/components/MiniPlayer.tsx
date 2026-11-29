@@ -6,6 +6,7 @@ import { useCurrent, usePlayer } from '../store/player'
 import { Artwork } from './Artwork'
 import { PlayButton, Scrubber, TransportControls, VolumeControl } from './Controls'
 import { TrackMenu } from './TrackRow'
+import { ConnectButton, ConnectStrip } from './Connect'
 
 export function MiniPlayer() {
   const track = useCurrent()
@@ -29,6 +30,7 @@ export function MiniPlayer() {
           role="region"
           aria-label="Player"
         >
+          <ConnectStrip />
           {/* Phones: swipe sideways to skip, swipe up to open, like Apple Music's mini player. */}
           <motion.button
             className="bar-now"
@@ -98,10 +100,12 @@ export function MiniPlayer() {
                 <PictureInPicture2 size={16} />
               </button>
             )}
+            <ConnectButton className="menu-up" />
             <VolumeControl />
           </div>
 
           <div className="bar-phone">
+            <ConnectButton size={18} className="menu-up" />
             <PlayButton size={18} />
             <button className="ctl" onClick={() => next()} aria-label="Next">
               <SkipForward size={18} fill="currentColor" strokeWidth={0} />

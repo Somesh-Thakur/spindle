@@ -9,6 +9,7 @@ import { InstallGuide } from './components/InstallGuide'
 import { startAutoplay } from './lib/autoplay'
 import { startDesktop } from './lib/desktop'
 import { startRemoteHost } from './lib/remote'
+import { startConnect } from './lib/connect'
 import { startErrorReporting } from './lib/errors'
 import { startIosGapFix } from './lib/iosGap'
 import { startTooltips } from './lib/tooltip'
@@ -65,6 +66,9 @@ startErrorReporting()
 
 // Discord status, tray and media keys in the desktop app.
 startDesktop()
+
+// Spindle Connect: play on your other devices, with this one as the remote.
+startConnect()
 
 // The pop-out mini player's buttons come here.
 startRemoteHost(() => window.focus())

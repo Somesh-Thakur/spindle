@@ -1,3 +1,4 @@
+import { useConnect } from './lib/connectState'
 import { AnimatePresence, LayoutGroup, motion } from 'framer-motion'
 import { Suspense, useEffect, useRef, useState } from 'react'
 import { Route, Routes, useLocation, useNavigate } from 'react-router-dom'
@@ -93,6 +94,7 @@ export default function App() {
 function Shell() {
   const location = useLocation()
   const mainRef = useRef<HTMLElement>(null)
+  const remote = useConnect((c) => !!c.target)
   const hasTrack = !!useCurrent()
   const hasVideo = usePlayer((s) => s.mode === 'yt' && s.videoStarted && !s.videoHidden)
   const { customCursor, intro, liveBackground } = usePlayer(useShallow((s) => ({ customCursor: s.customCursor, intro: s.intro, liveBackground: s.liveBackground })))
@@ -116,10 +118,11 @@ function Shell() {
 
   return (
     <LayoutGroup>
-    <div className={`app ${hasTrack ? 'has-player' : ''} ${hasVideo ? 'has-video' : ''} ${liveBackground ? '' : 'no-live-bg'}`}>
+    <div className={`app ${hasTrack ? 'has-player' : ''} ${hasVideo ? 'has-video' : ''} ${liveBackground ? '' : 'no-live-bg'} ${remote ? 'is-remote' : ''}`}>
       <Ambient />
       {liveBackground && <AuraField />}
-      <AudioEngine />
+      {/* The remote for another device plays nothing itself (lib/connect.ts). */}
+      {!remote && <AudioEngine />}
       <a className="skip-link" href="#main" onClick={(e) => (e.preventDefault(), mainRef.current?.focus())}>
         Skip to content
       </a>

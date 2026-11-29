@@ -2136,3 +2136,81 @@
 .lib-wrapped .lib-liked-art {
   background: linear-gradient(135deg, #ff3b5c, #5b3cff);
 }
+
+/* ---------- Spindle Connect (components/Connect.tsx) ---------- */
+.connect {
+  position: relative;
+  display: inline-flex;
+}
+.connect-menu {
+  position: absolute;
+  z-index: 60;
+  right: 0;
+  top: calc(100% + 8px);
+  min-width: 230px;
+  padding: 6px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--bg, #0b0a10) 92%, transparent);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+  display: grid;
+  gap: 2px;
+}
+.connect.menu-up .connect-menu {
+  top: auto;
+  bottom: calc(100% + 10px);
+}
+.connect-head {
+  margin: 4px 10px 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.6;
+}
+.connect-menu button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  text-align: left;
+  font-size: 14px;
+}
+.connect-menu button span {
+  flex: 1;
+}
+.connect-menu button:hover {
+  background: rgba(255, 255, 255, 0.07);
+}
+.connect-menu button.is-on {
+  color: var(--accent);
+}
+.connect-note {
+  margin: 6px 12px;
+  font-size: 12px;
+  opacity: 0.6;
+}
+.connect-strip {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 6px);
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+}
+/* As the remote, the volume slider sets the speaker's volume, so phones get it too. */
+@media (max-width: 860px) {
+  .is-remote .full-volume {
+    display: block;
+  }
+}
