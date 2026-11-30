@@ -97,6 +97,7 @@ function Shell() {
   const location = useLocation()
   const mainRef = useRef<HTMLElement>(null)
   const remote = useConnect((c) => !!c.target)
+  const fullOpen = usePlayer((s) => s.fullOpen)
   const hasTrack = !!useCurrent()
   const hasVideo = usePlayer((s) => s.mode === 'yt' && s.videoStarted && !s.videoHidden)
   const prefs = usePlayer(useShallow((s) => ({ customCursor: s.customCursor, intro: s.intro, liveBackground: s.liveBackground })))
@@ -122,7 +123,7 @@ function Shell() {
 
   return (
     <LayoutGroup>
-    <div className={`app ${hasTrack ? 'has-player' : ''} ${hasVideo ? 'has-video' : ''} ${liveBackground ? '' : 'no-live-bg'} ${remote ? 'is-remote' : ''}`}>
+    <div className={`app ${hasTrack ? 'has-player' : ''} ${hasVideo ? 'has-video' : ''} ${liveBackground ? '' : 'no-live-bg'} ${remote ? 'is-remote' : ''} ${fullOpen ? 'full-open' : ''}`}>
       <Ambient />
       {liveBackground && <AuraField />}
       {/* The remote for another device plays nothing itself (lib/connect.ts). */}

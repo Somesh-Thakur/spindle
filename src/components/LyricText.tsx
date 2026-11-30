@@ -1,3 +1,4 @@
+import { repeatFrames } from '../lib/frames'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { wordsOf, type LyricLine, type Word } from '../api/lyrics'
 import { currentTime } from '../lib/engine'
@@ -23,7 +24,6 @@ export function useLyricClock(timed: Timed, enabled: boolean, root: React.RefObj
 
   useEffect(() => {
     if (!enabled) return
-    let raf = 0
     const loop = () => {
       const t = currentTime() + usePlayer.getState().lyricOffset
       const { lines, words } = timed
@@ -48,10 +48,9 @@ export function useLyricClock(timed: Timed, enabled: boolean, root: React.RefObj
           el.classList.toggle('on', p > 0 && p < 1)
         })
       }
-      raf = requestAnimationFrame(loop)
     }
-    raf = requestAnimationFrame(loop)
-    return () => cancelAnimationFrame(raf)
+    // Word fills: 10 a second on the tablet is smooth enough to sing along to.
+    return repeatFrames(loop, 10)
   }, [timed, enabled, root])
 
   return active

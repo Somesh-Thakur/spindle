@@ -1,3 +1,5 @@
+import { isSpeakerApp } from '../lib/speaker'
+import { repeatFrames } from '../lib/frames'
 import { motion, useReducedMotion } from 'framer-motion'
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { currentTime, totalTime } from '../lib/engine'
@@ -58,13 +60,14 @@ export function Deck({ track, playing, onToggle }: Props) {
   live.current.needleDown = playing || heldWhilePlaying
 
   useEffect(() => {
-    let raf = 0
     let last = performance.now()
     let arm = ARM_REST
     let downSince = 0
     const l = live.current
-    const loop = (now: number) => {
-      const dt = Math.min(0.05, (now - last) / 1000)
+    const loop = () => {
+      const now = performance.now()
+      // Capped so a slow tick (the tablet's few per second) moves things at most a bit at a time.
+      const dt = Math.min(isSpeakerApp ? 0.25 : 0.05, (now - last) / 1000)
       last = now
 
       // Platter: spins up quickly, coasts down slowly, stops dead under your hand.
@@ -84,11 +87,8 @@ export function Deck({ track, playing, onToggle }: Props) {
       const k = dropped ? 3.2 : 4.5
       arm += (target - arm) * (1 - Math.exp(-k * dt))
       if (armRef.current) armRef.current.style.transform = `rotate(${arm}deg)`
-
-      raf = requestAnimationFrame(loop)
     }
-    raf = requestAnimationFrame(loop)
-    return () => cancelAnimationFrame(raf)
+    return repeatFrames(loop, 4)
   }, [reduce])
 
   const onDown = (e: PointerEvent<HTMLDivElement>) => {

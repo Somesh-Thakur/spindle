@@ -1,3 +1,4 @@
+import { repeatFrames } from '../lib/frames'
 import { Pause, Play, Repeat, Repeat1, Shuffle, SkipBack, SkipForward, Volume1, Volume2, VolumeX } from 'lucide-react'
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { currentTime, totalTime } from '../lib/engine'
@@ -54,18 +55,16 @@ export function Scrubber({ compact }: { compact?: boolean }) {
   const mode = usePlayer((s) => s.mode)
 
   useEffect(() => {
-    let raf = 0
     let lastSec = -1
-    const loop = () => {
+    return repeatFrames(() => {
+      // Hidden (the other layout's bar): nothing to draw.
+      if (fillRef.current && fillRef.current.offsetParent === null) return
       const d = totalTime(duration || 1)
       const t = currentTime()
       if (fillRef.current && drag == null) fillRef.current.style.transform = `scaleX(${Math.min(1, t / d)})`
       const sec = Math.floor(t)
       if (sec !== lastSec) ((lastSec = sec), force((n) => n + 1))
-      raf = requestAnimationFrame(loop)
-    }
-    raf = requestAnimationFrame(loop)
-    return () => cancelAnimationFrame(raf)
+    }, 4)
   }, [drag, duration])
 
   const ratioAt = (e: PointerEvent) => {

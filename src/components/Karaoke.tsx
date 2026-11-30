@@ -1,3 +1,4 @@
+import { repeatFrames } from '../lib/frames'
 import { motion } from 'framer-motion'
 import { Minus, Plus, X } from 'lucide-react'
 import { useEffect, useRef } from 'react'
@@ -68,7 +69,6 @@ export function KaraokeStage({ track }: { track: Track }) {
   // Countdown dots light up over the 3 seconds before the next line, when nothing is being sung.
   useEffect(() => {
     if (!synced) return
-    let raf = 0
     const loop = () => {
       const t = currentTime() + usePlayer.getState().lyricOffset
       const { lines, words } = timed
@@ -82,10 +82,8 @@ export function KaraokeStage({ track }: { track: Track }) {
         dotsRef.current.style.setProperty('--k', String(Math.max(0, k)))
         dotsRef.current.dataset.show = String(k >= 0)
       }
-      raf = requestAnimationFrame(loop)
     }
-    raf = requestAnimationFrame(loop)
-    return () => cancelAnimationFrame(raf)
+    return repeatFrames(loop, 5)
   }, [timed, synced])
 
   const lines = shown

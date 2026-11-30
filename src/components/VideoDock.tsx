@@ -1,3 +1,4 @@
+import { repeatFrames } from '../lib/frames'
 import { EyeOff, Maximize2 } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { usePlayer } from '../store/player'
@@ -26,7 +27,6 @@ export function VideoDock() {
       return
     }
     // Follow the slot every frame so it rides along with the sheet animation.
-    let raf = 0
     let last = ''
     const follow = () => {
       const slot = document.querySelector<HTMLElement>('[data-video-slot]')
@@ -35,10 +35,8 @@ export function VideoDock() {
         const css = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;right:auto;bottom:auto;`
         if (css !== last) el.style.cssText = last = css
       }
-      raf = requestAnimationFrame(follow)
     }
-    raf = requestAnimationFrame(follow)
-    return () => cancelAnimationFrame(raf)
+    return repeatFrames(follow, 4)
   }, [inSlot])
 
   return (

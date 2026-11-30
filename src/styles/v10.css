@@ -2281,3 +2281,8 @@
   font-size: 15px;
   opacity: 0.45;
 }
+/* Under the full player the page can't be seen: the tablet skips drawing it. */
+.speaker-app .app.full-open > .main,
+.speaker-app .app.full-open > .sidebar {
+  content-visibility: hidden;
+}

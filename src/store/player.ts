@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { persist } from 'zustand/middleware'
+import { persist, type PersistStorage } from 'zustand/middleware'
 import { defaultCountry } from '../api/itunes'
 import type { Mode } from '../lib/engine'
 import type { Artist, Followed, Track } from '../lib/types'
@@ -129,6 +129,45 @@ interface PlayerState {
   setPlaylistCover: (id: string, cover?: string) => void
 }
 
+/**
+ * The Spindle Speaker tablet app saves the player at most every 2 seconds. Saving
+ * on every change meant turning about 110 KB into text several times a second
+ * while music played, which is heavy for its slow chip. Elsewhere: saved straight away.
+ */
+function deferredStorage<T>(): PersistStorage<T> | undefined {
+  if (typeof navigator === 'undefined' || !/SpindleSpeaker/.test(navigator.userAgent)) return undefined
+  const pending = new Map<string, unknown>()
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const flush = () => {
+    clearTimeout(timer)
+    timer = undefined
+    for (const [name, value] of pending) {
+      try {
+        localStorage.setItem(name, JSON.stringify(value))
+      } catch {
+        /* storage full: kept in memory, saved next time */
+      }
+    }
+    pending.clear()
+  }
+  addEventListener('pagehide', flush)
+  document.addEventListener('visibilitychange', () => document.hidden && flush())
+  return {
+    getItem: (name) => {
+      const raw = localStorage.getItem(name)
+      return raw ? JSON.parse(raw) : null
+    },
+    setItem: (name, value) => {
+      pending.set(name, value)
+      timer ??= setTimeout(flush, 2000)
+    },
+    removeItem: (name) => {
+      pending.delete(name)
+      localStorage.removeItem(name)
+    },
+  }
+}
+
 function shuffled(n: number, first: number) {
   const rest = [...Array(n).keys()].filter((i) => i !== first)
   for (let i = rest.length - 1; i > 0; i--) {
@@ -139,6 +178,8 @@ function shuffled(n: number, first: number) {
 }
 
 const linear = (n: number) => [...Array(n).keys()]
+
+const deferred = deferredStorage<Partial<PlayerState>>()
 
 export const usePlayer = create<PlayerState>()(
   persist(
@@ -321,6 +362,8 @@ export const usePlayer = create<PlayerState>()(
     }),
     {
       name: 'aura:player',
+      // Only set on the tablet: an undefined storage here would turn saving off everywhere else.
+      ...(deferred ? { storage: deferred } : {}),
       partialize: (s) => ({
         volume: s.volume,
         shuffle: s.shuffle,
