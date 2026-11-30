@@ -2224,7 +2224,8 @@
   -webkit-backdrop-filter: none !important;
   animation-duration: 0.001s !important;
   animation-iteration-count: 1 !important;
-  transition-duration: 0.12s !important;
+  /* No transitions either: each progress step would animate and keep the tablet redrawing. */
+  transition: none !important;
 }
 .speaker-app .glass {
   background: rgba(16, 14, 22, 0.96) !important;
