@@ -651,3 +651,147 @@ create policy "connect: own channel read" on realtime.messages for select to aut
 drop policy if exists "connect: own channel write" on realtime.messages;
 create policy "connect: own channel write" on realtime.messages for insert to authenticated
   with check (realtime.topic() = 'connect:' || auth.uid()::text);
+
+-- ---------- Testers (supabase/functions/testers) ----------
+-- Anyone can become a tester from the landing page: the "testers" edge function
+-- makes an ID account (<id>@spindle.family, like family accounts) and emails the
+-- ID and password. Testers inactive for 14 days are removed (the same function,
+-- run daily by pg_cron), with an email saying so. Only rows in this table are
+-- ever removed that way: family accounts and the owner's are never touched.
+-- No policies: nothing here is readable from the site, only through the functions below.
+create table if not exists public.testers (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  login text not null unique,
+  name text not null,
+  email text not null unique,
+  created_at timestamptz not null default now(),
+  last_active timestamptz not null default now()
+);
+alter table public.testers enable row level security;
+
+-- Sign-up attempts, for rate limits (kept 30 days).
+create table if not exists public.tester_requests (
+  id bigint generated always as identity primary key,
+  ip text,
+  email text,
+  at timestamptz not null default now()
+);
+create index if not exists tester_requests_at on public.tester_requests (at desc);
+alter table public.tester_requests enable row level security;
+
+-- Not even readable as empty: the site has no business with these tables.
+revoke all on public.testers, public.tester_requests from anon, authenticated;
+
+-- The app calls this when it opens: it keeps a tester's account from expiring.
+create or replace function public.touch() returns void
+language sql security definer set search_path = '' as $$
+  update public.testers set last_active = now()
+  where user_id = auth.uid() and last_active < now() - interval '1 hour'
+$$;
+revoke execute on function public.touch() from public, anon;
+grant execute on function public.touch() to authenticated;
+
+-- The signed-in tester's own details (empty for everyone else).
+create or replace function public.my_tester()
+returns table (login text, created_at timestamptz, last_active timestamptz)
+language sql stable security definer set search_path = '' as $$
+  select t.login, t.created_at, t.last_active from public.testers t where t.user_id = auth.uid()
+$$;
+revoke execute on function public.my_tester() from public, anon;
+grant execute on function public.my_tester() to authenticated;
+
+-- Public numbers for the landing page. Counts only: no names or emails.
+create or replace function public.spindle_stats() returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select jsonb_build_object(
+    'testers', (select count(*) from public.testers),
+    'testers_active_week', (select count(*) from public.testers where last_active > now() - interval '7 days'),
+    'tester_cap', 100,
+    'plays_week', (select count(*) from public.plays where at > (extract(epoch from now() - interval '7 days') * 1000)),
+    'listeners_week', (select count(distinct user_id) from public.plays where at > (extract(epoch from now() - interval '7 days') * 1000))
+  )
+$$;
+revoke execute on function public.spindle_stats() from public;
+grant execute on function public.spindle_stats() to anon, authenticated;
+
+-- ---------- QR sign-in (supabase/functions/qr-login) ----------
+-- Like WhatsApp Web: a signed-out screen shows a QR code; your phone, signed in,
+-- scans it and approves; the screen signs in. The screen keeps a secret that
+-- never leaves it (only its hash is stored), and only that secret collects the
+-- one-time sign-in token. Requests last 3 minutes and work once.
+create table if not exists public.qr_logins (
+  id uuid primary key default gen_random_uuid(),
+  secret_hash text not null,
+  device text not null,
+  created_at timestamptz not null default now(),
+  expires_at timestamptz not null default now() + interval '3 minutes',
+  approved_by uuid references auth.users (id) on delete cascade,
+  token_hash text,
+  used boolean not null default false
+);
+alter table public.qr_logins enable row level security;
+
+revoke all on public.qr_logins from anon, authenticated;
+
+create or replace function public.qr_start(p_secret text, p_device text) returns uuid
+language plpgsql security definer set search_path = '' as $$
+declare v_id uuid;
+begin
+  if length(coalesce(p_secret, '')) < 32 then raise exception 'Bad request.'; end if;
+  delete from public.qr_logins where expires_at < now() - interval '1 hour';
+  if (select count(*) from public.qr_logins where expires_at > now()) > 500 then
+    raise exception 'Too many sign-in codes right now. Try again in a minute.';
+  end if;
+  insert into public.qr_logins (secret_hash, device)
+  values (encode(sha256(convert_to(p_secret, 'UTF8')), 'hex'), left(coalesce(nullif(trim(p_device), ''), 'A device'), 80))
+  returning id into v_id;
+  return v_id;
+end $$;
+revoke execute on function public.qr_start(text, text) from public;
+grant execute on function public.qr_start(text, text) to anon, authenticated;
+
+-- For the approving phone: what is asking to sign in.
+create or replace function public.qr_peek(p_id uuid) returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select jsonb_build_object('device', q.device, 'expired', q.expires_at < now() or q.used or q.approved_by is not null)
+  from public.qr_logins q where q.id = p_id
+$$;
+revoke execute on function public.qr_peek(uuid) from public, anon;
+grant execute on function public.qr_peek(uuid) to authenticated;
+
+-- For the screen showing the code: has it been approved? Hands over the token once.
+create or replace function public.qr_poll(p_id uuid, p_secret text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare q public.qr_logins;
+begin
+  select * into q from public.qr_logins
+  where id = p_id and secret_hash = encode(sha256(convert_to(coalesce(p_secret, ''), 'UTF8')), 'hex');
+  if not found then return jsonb_build_object('status', 'missing'); end if;
+  if q.used then return jsonb_build_object('status', 'used'); end if;
+  if q.token_hash is not null then
+    update public.qr_logins set used = true, token_hash = null where id = p_id;
+    return jsonb_build_object('status', 'approved', 'token_hash', q.token_hash);
+  end if;
+  if q.expires_at < now() then return jsonb_build_object('status', 'expired'); end if;
+  return jsonb_build_object('status', 'waiting');
+end $$;
+revoke execute on function public.qr_poll(uuid, text) from public;
+grant execute on function public.qr_poll(uuid, text) to anon, authenticated;
+
+-- ---------- Daily tester cleanup ----------
+-- pg_cron runs the testers function once a day (skipped where pg_cron isn't available,
+-- e.g. the tests). The function itself only removes testers inactive for 14 days.
+do $$
+begin
+  if exists (select 1 from pg_available_extensions where name = 'pg_cron') then
+    create extension if not exists pg_cron;
+    perform cron.unschedule(jobid) from cron.job where jobname = 'spindle-tester-cleanup';
+    perform cron.schedule('spindle-tester-cleanup', '15 3 * * *', $job$
+      select net.http_post(
+        url := 'https://dietspufohjzyfeleqlj.supabase.co/functions/v1/testers',
+        body := '{"action":"cleanup"}'::jsonb,
+        headers := '{"Content-Type":"application/json"}'::jsonb
+      )
+    $job$);
+  end if;
+end $$;

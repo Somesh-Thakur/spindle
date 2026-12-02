@@ -251,3 +251,44 @@ describe('Spindle Connect', () => {
     await expect(sendOn(null, `connect:${ME}`)).rejects.toThrow()
   })
 })
+
+describe('testers', () => {
+  it('keeps tester emails private and shows only counts', async () => {
+    await db.exec(`insert into public.testers (user_id, login, name, email) values ('${YOU}', 'you-123', 'You', 'you@example.com')`)
+    await expect(as(null, 'select * from public.testers')).rejects.toThrow()
+    await expect(as(ME, 'select * from public.testers')).rejects.toThrow()
+    const [{ s }] = await as<{ s: { testers: number } }>(null, 'select public.spindle_stats() as s')
+    expect(s.testers).toBe(1)
+    expect(JSON.stringify(s)).not.toContain('example.com')
+  })
+
+  it('touch() marks only the caller active', async () => {
+    await db.exec(`update public.testers set last_active = now() - interval '10 days' where user_id = '${YOU}'`)
+    await as(ME, 'select public.touch()')
+    expect((await db.query<{ d: number }>(`select extract(day from now() - last_active)::int d from public.testers where user_id = '${YOU}'`)).rows[0].d).toBe(10)
+    await as(YOU, 'select public.touch()')
+    expect((await db.query<{ d: number }>(`select extract(day from now() - last_active)::int d from public.testers where user_id = '${YOU}'`)).rows[0].d).toBe(0)
+    expect(await as(YOU, 'select login from public.my_tester()')).toEqual([{ login: 'you-123' }])
+    expect(await as(ME, 'select login from public.my_tester()')).toEqual([])
+  })
+})
+
+describe('QR sign-in', () => {
+  const secret = 'x'.repeat(40)
+  it('hands the token over once, and only to the screen that asked', async () => {
+    const [{ id }] = await as<{ id: string }>(null, 'select public.qr_start($1, $2) as id', [secret, 'Windows PC'])
+    const poll = async (s: string) => (await as<{ r: { status: string; token_hash?: string } }>(null, 'select public.qr_poll($1, $2) as r', [id, s]))[0].r
+    expect((await poll(secret)).status).toBe('waiting')
+    expect(await as(ME, 'select public.qr_peek($1) as p', [id])).toEqual([{ p: { device: 'Windows PC', expired: false } }])
+    await expect(as(null, 'select * from public.qr_logins')).rejects.toThrow()
+    // What the qr-login function does once a signed-in phone approves:
+    await db.query(`update public.qr_logins set approved_by = $1, token_hash = 'tok' where id = $2`, [ME, id])
+    expect((await poll('y'.repeat(40))).status).toBe('missing')
+    expect(await poll(secret)).toEqual({ status: 'approved', token_hash: 'tok' })
+    expect((await poll(secret)).status).toBe('used')
+  })
+
+  it('rejects short secrets', async () => {
+    await expect(as(null, 'select public.qr_start($1, $2)', ['short', 'x'])).rejects.toThrow()
+  })
+})
