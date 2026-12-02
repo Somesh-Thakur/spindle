@@ -1,16 +1,18 @@
-// "Sign in with QR": shows a code that a signed-in phone scans (lib/qrLogin.ts).
-// A fresh code every ~3 minutes, checked every 2 seconds until it's approved.
-import { Loader2, RefreshCw, Smartphone } from 'lucide-react'
-import QRCode from 'qrcode'
+// "Sign in with QR": shows a Spindle QR code that a signed-in phone scans
+// (lib/qrLogin.ts). A fresh code every ~3 minutes, checked every 2 seconds.
+import { Check, Loader2, RefreshCw } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { pollQr, startQr, type QrRequest } from '../lib/qrLogin'
+import { SpindleQr } from './SpindleQr'
 
-export function QrSignIn({ size = 220 }: { size?: number }) {
+const LIFE = 170_000
+
+export function QrSignIn({ size = 230 }: { size?: number }) {
   const [req, setReq] = useState<QrRequest | null>(null)
-  const [svg, setSvg] = useState('')
   const [state, setState] = useState<'loading' | 'ready' | 'signing' | 'error'>('loading')
   const [error, setError] = useState('')
   const [nonce, setNonce] = useState(0)
+  const [now, setNow] = useState(Date.now())
   const alive = useRef(true)
 
   useEffect(() => {
@@ -26,11 +28,9 @@ export function QrSignIn({ size = 220 }: { size?: number }) {
     setState('loading')
     setError('')
     startQr()
-      .then(async (r) => {
-        const s = await QRCode.toDataURL(r.url, { margin: 1, width: size * 2, errorCorrectionLevel: 'M', color: { dark: '#0b0a10', light: '#ffffff' } })
+      .then((r) => {
         if (cancelled) return
         setReq(r)
-        setSvg(s)
         setState('ready')
       })
       .catch((e) => {
@@ -41,13 +41,13 @@ export function QrSignIn({ size = 220 }: { size?: number }) {
     return () => {
       cancelled = true
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [nonce])
 
   useEffect(() => {
     if (!req || state !== 'ready') return
     let busy = false
     const t = setInterval(async () => {
+      setNow(Date.now())
       if (busy) return
       if (Date.now() > req.expires) return setNonce((n) => n + 1)
       busy = true
@@ -65,26 +65,46 @@ export function QrSignIn({ size = 220 }: { size?: number }) {
     return () => clearInterval(t)
   }, [req, state])
 
+  const left = req ? Math.max(0, req.expires - now) : LIFE
+  const secs = Math.ceil(left / 1000)
+
   return (
-    <div className="qr-signin">
-      <div className="qr-box" style={{ width: size, height: size }}>
-        {state === 'ready' && <img className="qr-img" src={svg} alt="Sign-in code: scan it with Spindle on your phone" width={size} height={size} />}
-        {(state === 'loading' || state === 'signing') && <Loader2 className="spin" size={28} />}
+    <div className={`qr-signin is-${state}`}>
+      <div className="qr-stage" style={{ width: size, height: size }}>
+        {req && state !== 'error' && <SpindleQr key={req.id} value={req.url} size={size} />}
+        {state === 'loading' && (
+          <span className="qr-cover">
+            <Loader2 className="spin" size={28} />
+          </span>
+        )}
+        {state === 'signing' && (
+          <span className="qr-cover qr-done">
+            <span className="qr-done-disc">
+              <Check size={34} strokeWidth={3} />
+            </span>
+            Approved
+          </span>
+        )}
         {state === 'error' && (
           <button className="qr-retry" onClick={() => setNonce((n) => n + 1)}>
             <RefreshCw size={20} /> New code
           </button>
         )}
       </div>
+
+      {state === 'ready' && (
+        <div className="qr-life" aria-label={`New code in ${secs} seconds`}>
+          <span style={{ transform: `scaleX(${left / LIFE})` }} />
+        </div>
+      )}
+
       {state === 'signing' ? (
-        <p className="qr-note">Approved. Signing you in…</p>
+        <p className="qr-note">Signing you in…</p>
       ) : (
         <ol className="qr-steps">
+          <li>Open Spindle on your phone, signed in.</li>
           <li>
-            <Smartphone size={15} /> Open Spindle on your phone, signed in.
-          </li>
-          <li>
-            Go to <b>Settings → Sign in on another device</b> and scan this code. Or point your camera at it if you’re signed in to Spindle in your phone’s browser.
+            Tap <b>Settings → Sign in on another device</b> and point it at this code. Signed in to Spindle in your phone’s browser? The normal camera works too.
           </li>
           <li>Approve, and this screen signs in by itself.</li>
         </ol>

@@ -37,7 +37,7 @@ function Scan() {
           canvas.width = w
           canvas.height = h
           ctx.drawImage(v, 0, 0, w, h)
-          const code = jsQR(ctx.getImageData(0, 0, w, h).data, w, h, { inversionAttempts: 'dontInvert' })
+          const code = jsQR(ctx.getImageData(0, 0, w, h).data, w, h, { inversionAttempts: 'attemptBoth' })
           const found = code && idFromCode(code.data)
           if (found) nav(`/link/${found}`, { replace: true })
           else if (code) setError('That isn’t a Spindle sign-in code.')
