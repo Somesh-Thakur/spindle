@@ -57,6 +57,11 @@
   background: linear-gradient(var(--groove) 55%, transparent);
 }
 .tl-brand {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -72,11 +77,15 @@
   margin-left: auto;
   font-size: 14px;
 }
-.tl-nav nav a {
+.tl-nav nav button {
+  padding: 0;
+  border: 0;
+  background: none;
   color: var(--ink-2);
-  text-decoration: none;
+  font: inherit;
+  cursor: pointer;
 }
-.tl-nav nav a:hover {
+.tl-nav nav button:hover {
   color: var(--ink);
 }
 .tl-signin-btn {

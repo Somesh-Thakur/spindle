@@ -79,6 +79,9 @@ function useStatus(tester: TesterStatus | null | undefined) {
 
 const fmt = (n: number) => n.toLocaleString('en-IN')
 
+/** Scroll to a section. Not a #link: the app's pages live after the #, so one would change the page. */
+const go = (id: string) => () => document.getElementById(id)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+
 export function TesterLanding({ loading }: { loading?: boolean }) {
   const [stats, setStats] = useState<SpindleStats | null>(null)
   const [tester, setTester] = useState<TesterStatus | null | undefined>(undefined)
@@ -102,15 +105,15 @@ export function TesterLanding({ loading }: { loading?: boolean }) {
   return (
     <div className="tl">
       <header className="tl-nav">
-        <a className="tl-brand" href="#top" aria-label="Spindle">
+        <button className="tl-brand" onClick={go('top')} aria-label="Spindle, back to the top">
           <Logo size={30} />
           <span>spindle</span>
-        </a>
+        </button>
         <nav aria-label="On this page">
-          <a href="#what">What it does</a>
-          <a href="#testers">Become a tester</a>
-          <a href="#status">Status</a>
-          <a href="#about">About me</a>
+          <button onClick={go('what')}>What it does</button>
+          <button onClick={go('testers')}>Become a tester</button>
+          <button onClick={go('status')}>Status</button>
+          <button onClick={go('about')}>About me</button>
         </nav>
         <button className="tl-signin-btn" onClick={() => setSignIn('id')}>
           Sign in
@@ -126,9 +129,9 @@ export function TesterLanding({ loading }: { loading?: boolean }) {
               join today.
             </p>
             <div className="tl-ctas">
-              <a className="tl-cta" href="#testers">
+              <button className="tl-cta" onClick={go('testers')}>
                 Become a tester
-              </a>
+              </button>
               <button className="tl-cta tl-cta-quiet" onClick={() => setSignIn('id')}>
                 I have an ID
               </button>

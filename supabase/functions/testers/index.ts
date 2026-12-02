@@ -11,7 +11,7 @@ import { deactivatedEmail, emailReady, send, welcomeEmail } from '../_shared/ema
 
 const CAP = 100 // testers at once (also in public.spindle_stats)
 const PER_DAY = 25 // new testers a day
-const PER_IP = 3 // sign-up tries per network a day
+const PER_IP = 15 // sign-up tries per network a day (hostels and colleges share one address)
 const IDLE_DAYS = 14
 
 const SENT = 'Check your inbox: your tester ID is on its way. (Already a tester? Look for your first welcome email.)'
@@ -40,6 +40,8 @@ async function signup(req: Request, body: Record<string, unknown>) {
   // A bot filled in the hidden field: pretend it worked.
   if (String(body.website ?? '')) return json(req, { ok: true, message: SENT })
   if (name.length < 1 || name.length > 40) return json(req, { error: 'Tell us your name (up to 40 letters).' }, 400)
+  // Just a name: it goes into an email sent to whatever address is typed, so no links or numbers.
+  if (!/^[\p{L}\p{M}' -]+$/u.test(name)) return json(req, { error: 'Use just your name: letters and spaces.' }, 400)
   if (email.length > 120 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return json(req, { error: 'That email doesn’t look right.' }, 400)
   if (email.endsWith('@spindle.family')) return json(req, { error: 'Use your own email address.' }, 400)
   if (!emailReady()) return json(req, { error: 'Tester sign-ups open very soon. Check back in a little while.' }, 503)
