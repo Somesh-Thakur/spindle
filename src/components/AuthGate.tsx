@@ -2,6 +2,9 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { ArrowLeft, Eye, EyeOff, Loader2, Mail } from 'lucide-react'
 import { isDesktop } from '../lib/desktop'
 import { Landing } from './Landing'
+import { TesterLanding } from './TesterLanding'
+import { SignInPanel } from './SignIn'
+import { isSpeakerApp } from '../lib/speaker'
 import { useEffect, useRef, useState, type ClipboardEvent, type FormEvent, type KeyboardEvent } from 'react'
 import {
   redirectError,
@@ -16,8 +19,6 @@ import {
   type Provider,
 } from '../lib/sync'
 import { usePlayer } from '../store/player'
-import { loginEmail } from '../lib/family'
-import { openInstallGuide, platform } from '../lib/install'
 import { AuraField } from './AuraField'
 import { Logo } from './Brand'
 import { at } from '../lib/site'
@@ -140,7 +141,54 @@ const slide = {
  * so this screen stands in for the whole app until you're signed in.
  */
 export function AuthGate() {
-  return PRIVATE ? <PrivateGate /> : <PublicGate />
+  if (!PRIVATE) return <PublicGate />
+  // The tablet speaker: just a sign-in, QR first (nobody types on it).
+  if (isSpeakerApp) return <SpeakerGate />
+  return <LandingOrLoading />
+}
+
+/** Signed out: the landing page. Coming back signed in: a moment of loading, not a flash of the landing page. */
+function LandingOrLoading() {
+  const status = useAccount((s) => s.status)
+  if (status === 'loading' && hadSession())
+    return (
+      <div className="gate gate-private">
+        <div className="gate-loading">
+          <Loader2 className="spin" size={26} />
+        </div>
+      </div>
+    )
+  return <TesterLanding />
+}
+
+const hadSession = () => {
+  try {
+    return !!localStorage.getItem('aura:auth')
+  } catch {
+    return false
+  }
+}
+
+/** Spindle Speaker (the tablet app): a sign-in card with the QR code showing. */
+function SpeakerGate() {
+  const status = useAccount((s) => s.status)
+  return (
+    <div className="gate gate-private">
+      <div className="gate-grain" aria-hidden="true" />
+      <section className="gate-card gate-private-card">
+        <Logo size={56} />
+        <h1 className="gate-h">Spindle Speaker</h1>
+        <p className="gate-p">Scan this with Spindle on your phone to sign the speaker in.</p>
+        {status === 'loading' && hadSession() ? (
+          <div className="gate-loading">
+            <Loader2 className="spin" size={24} />
+          </div>
+        ) : (
+          <SignInPanel start="qr" />
+        )}
+      </section>
+    </div>
+  )
 }
 
 /**
@@ -150,103 +198,6 @@ export function AuthGate() {
  * false to bring back the public sign-up page and front page.
  */
 const PRIVATE = true
-
-/** Sign-in: GitHub for the owner, an ID and password for family (added in #/admin → Family). */
-function PrivateGate() {
-  const status = useAccount((s) => s.status)
-  const liveBackground = usePlayer((s) => s.liveBackground)
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState(redirectError)
-  const [note, setNote] = useState('')
-  const [id, setId] = useState('')
-  const [password, setPassword] = useState('')
-  const [show, setShow] = useState(false)
-
-  const withId = async (e: FormEvent) => {
-    e.preventDefault()
-    setBusy(true)
-    setError('')
-    try {
-      await signIn(loginEmail(id), password)
-    } catch (err) {
-      const m = friendly(err)
-      setError(m.startsWith('That email and password') ? 'That ID and password don’t match.' : m)
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  const go = async () => {
-    setBusy(true)
-    setError('')
-    try {
-      await signInWith('github')
-      if (isDesktop) setNote('Finish signing in in your browser. Spindle opens again by itself.')
-    } catch (e) {
-      setError(friendly(e))
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  return (
-    <div className="gate gate-private">
-      {liveBackground && <AuraField />}
-      <div className="gate-grain" aria-hidden="true" />
-      <motion.section
-        className="gate-card gate-private-card"
-        initial={{ opacity: 0, y: 30, scale: 0.98 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={{ duration: 0.7, ease: [0.2, 0.8, 0.2, 1] }}
-      >
-        <Logo size={72} spinning />
-        <h1 className="gate-h">Spindle</h1>
-        <p className="gate-p">A private music player.</p>
-        {status === 'loading' ? (
-          <div className="gate-loading">
-            <Loader2 className="spin" size={24} />
-          </div>
-        ) : (
-          <>
-            <button className="gate-provider" disabled={busy} onClick={go}>
-              {busy ? <Loader2 className="spin" size={18} /> : <GitHubMark />}
-              Continue with GitHub
-            </button>
-            <div className="gate-or">
-              <span>or with your ID</span>
-            </div>
-            <form className="gate-form" onSubmit={withId}>
-              <label className="acct-field">
-                <span>ID</span>
-                <input value={id} onChange={(e) => setId(e.target.value)} required autoComplete="username" autoCapitalize="none" spellCheck={false} />
-              </label>
-              <label className="acct-field">
-                <span>Password</span>
-                <span className="gate-pass">
-                  <input type={show ? 'text' : 'password'} value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="current-password" />
-                  <button type="button" className="gate-eye" onClick={() => setShow((v) => !v)} aria-label={show ? 'Hide password' : 'Show password'}>
-                    {show ? <EyeOff size={17} /> : <Eye size={17} />}
-                  </button>
-                </span>
-              </label>
-              <button className="btn btn-primary acct-submit" disabled={busy}>
-                {busy && <Loader2 className="spin" size={16} />}
-                Sign in
-              </button>
-            </form>
-          </>
-        )}
-        {error && <p className="import-error">{error}</p>}
-        {note && !error && <p className="gate-note">{note}</p>}
-        {platform !== 'other' && (
-          <button type="button" className="gate-link gate-install" onClick={openInstallGuide}>
-            📲 Get Spindle on your home screen
-          </button>
-        )}
-      </motion.section>
-    </div>
-  )
-}
 
 /** The public front page and sign-up, used when PRIVATE is false. */
 function PublicGate() {

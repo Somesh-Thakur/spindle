@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion'
-import { Check, CloudOff, Gauge, Info, KeyRound, Keyboard, Languages, Link2, Loader2, LogOut, MessageSquareHeart, MonitorPlay, Palette, RefreshCw, Search, ShieldCheck, Smartphone, Trash2, UserRound, Volume2 } from 'lucide-react'
+import { Check, CloudOff, Gauge, Info, KeyRound, Keyboard, Languages, Link2, Loader2, LogOut, MessageSquareHeart, MonitorPlay, Palette, QrCode, RefreshCw, Search, ShieldCheck, Smartphone, Trash2, UserRound, Volume2 } from 'lucide-react'
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { COUNTRIES } from '../api/itunes'
@@ -243,6 +243,11 @@ function AccountSection() {
         </div>
       </div>
 
+      <Row title="Sign in on another device" sub="Scan the QR code on a PC, tablet or another phone to sign it in, like WhatsApp Web.">
+        <Link className="btn btn-ghost" to="/link">
+          <QrCode size={15} /> Scan code
+        </Link>
+      </Row>
       <Row title="Sync" sub={statusText}>
         <span className={`sync-dot is-${sync}`} />
         <button className="btn btn-ghost" onClick={syncAgain} disabled={sync === 'syncing'}>

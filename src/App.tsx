@@ -1,5 +1,6 @@
 import { isSpeakerApp } from './lib/speaker'
 import { SpeakerLock } from './components/SpeakerLock'
+import { TesterWelcome } from './components/TesterWelcome'
 import { useConnect } from './lib/connectState'
 import { AnimatePresence, LayoutGroup, motion } from 'framer-motion'
 import { Suspense, useEffect, useRef, useState } from 'react'
@@ -49,6 +50,7 @@ import {
   ShareSheet,
   StatsPage,
   WrappedPage,
+  LinkDevicePage,
 } from './lazy'
 import { ScrollRoot } from './lib/scroll'
 import { codeFromPath, rememberShare, takeRememberedShare } from './lib/share'
@@ -161,6 +163,8 @@ function Shell() {
               <Route path="/downloads" element={<DownloadsPage />} />
               <Route path="/stats" element={<StatsPage />} />
               <Route path="/wrapped" element={<WrappedPage />} />
+              <Route path="/link" element={<LinkDevicePage />} />
+              <Route path="/link/:id" element={<LinkDevicePage />} />
               <Route path="/about" element={<AboutPage />} />
               <Route path="/feedback" element={<FeedbackPage />} />
               <Route path="/admin" element={<AdminPage />} />
@@ -195,6 +199,7 @@ function Shell() {
       {customCursor && <Cursor />}
       {intro && <Intro />}
       {isSpeakerApp && <SpeakerLock />}
+      {!isSpeakerApp && <TesterWelcome />}
     </div>
     </LayoutGroup>
   )

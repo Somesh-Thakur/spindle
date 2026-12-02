@@ -52,7 +52,7 @@ export function welcomeEmail(name: string, login: string, password: string) {
   ${button(SITE, 'Open Spindle')}
   ${p(`Sign in with your ID and password. Keep this email private: anyone with them can use your account.`)}
   ${label('Listening without ads')}
-  ${p(`For now Spindle plays music through YouTube. If you have ${b('YouTube Premium')}, sign in to youtube.com in the same browser you use Spindle in, and songs play without ads. Without Premium you may hear the odd ad. A player of our own is on the way.`)}
+  ${p(`For now Spindle plays music through YouTube. If you have ${b('YouTube Premium')}, sign in to youtube.com in the same browser you use Spindle in, and songs play without ads. That works in Chrome and Edge on a PC or Android phone; iPhone doesn't allow it. Without Premium you may hear the odd ad. A player of our own is on the way.`)}
   ${label('Good to know')}
   ${p(`&#8226; Signed in on your phone? On a PC or tablet, choose ${b('Sign in with QR')} and scan the code with your phone, like WhatsApp Web.`)}
   ${p('&#8226; Add Spindle to your home screen to use it like an app.')}
@@ -65,7 +65,7 @@ export function welcomeEmail(name: string, login: string, password: string) {
     text:
       `You're in, ${firstName(name) || 'there'}!\n\nYour Spindle tester ID: ${login}\nPassword: ${password}\n\n` +
       `Open ${SITE} and sign in with your ID and password. Keep this email private.\n\n` +
-      `Listening without ads: if you have YouTube Premium, sign in to youtube.com in the same browser you use Spindle in.\n` +
+      `Listening without ads: if you have YouTube Premium, sign in to youtube.com in the same browser you use Spindle in (Chrome or Edge on a PC or Android phone; iPhone doesn't allow it).\n` +
       `Tester IDs unused for 14 days are removed, and you'll get an email when that happens.\n\nHappy listening,\nSomesh`,
   }
 }

@@ -3,7 +3,7 @@ import { ArrowUpRight, Github, Instagram, Linkedin } from 'lucide-react'
 import { Logo } from '../components/Brand'
 import { at } from '../lib/site'
 
-const DEV = {
+export const DEV = {
   name: 'Somesh Sanjay Thakur',
   role: 'Full-Stack & AI Automation Dev',
   bio: 'Crafting reactive web apps and autonomous agents with Next.js, React, Tailwind and Python. Shipping at the UX + LLM intersection.',

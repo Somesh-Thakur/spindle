@@ -11,6 +11,7 @@ import { startAutoplay } from './lib/autoplay'
 import { startDesktop } from './lib/desktop'
 import { startRemoteHost } from './lib/remote'
 import { startConnect } from './lib/connect'
+import { startTesterActivity } from './lib/testers'
 import { startErrorReporting } from './lib/errors'
 import { startIosGapFix } from './lib/iosGap'
 import { startTooltips } from './lib/tooltip'
@@ -40,6 +41,7 @@ import './styles/v8.css'
 import './styles/v9.css'
 import './styles/v10.css'
 import './styles/phone.css'
+import './styles/landing.css'
 import { at } from './lib/site'
 
 // Offline start-up and fast repeat visits (public/sw.js). Not in development, where it would cache stale code.
@@ -70,6 +72,9 @@ startDesktop()
 
 // The tablet speaker app: light mode, lock screen, screen on while playing.
 startSpeakerApp()
+
+// Testers: keep their ID from expiring while they use Spindle (removed after 14 idle days).
+startTesterActivity()
 
 // Spindle Connect: play on your other devices, with this one as the remote.
 startConnect()

@@ -36,6 +36,7 @@ export const DownloadsPage = named(() => import('./pages/Downloads'), 'Downloads
 export const StatsPage = named(() => import('./pages/Stats'), 'StatsPage')
 export const WrappedPage = named(() => import('./pages/Wrapped'), 'WrappedPage')
 export const AboutPage = named(() => import('./pages/About'), 'AboutPage')
+export const LinkDevicePage = named(() => import('./pages/LinkDevice'), 'LinkDevicePage')
 export const FeedbackPage = named(() => import('./pages/Feedback'), 'FeedbackPage')
 export const AdminPage = named(() => import('./pages/Admin'), 'AdminPage')
 
