@@ -5,17 +5,20 @@ import { createPortal } from 'react-dom'
 import { installUpdate, isDesktop, isMac, useDesktop, win } from '../lib/desktop'
 import { useCurrent, usePlayer } from '../store/player'
 import { Logo } from './Brand'
+import { useTitleBar } from '../lib/wco'
 
 /**
- * Spindle's own title bar in the desktop app, in place of the plain Windows
- * frame. Drag it to move the window and double-click to maximise. On a Mac
+ * Spindle's own title bar, in place of the plain window frame: in Spindle
+ * installed from Chrome or Edge (the browser draws only the window buttons, see
+ * lib/wco.ts), and in the old desktop app. Drag it to move the window. On a Mac
  * the system's traffic lights stay, so it only leaves room for them.
  */
 export function TitleBar() {
   const maximized = useDesktop((s) => s.maximized)
   const track = useCurrent()
   const playing = usePlayer((s) => s.isPlaying)
-  if (!isDesktop) return null
+  const installed = useTitleBar((s) => s.on)
+  if (!isDesktop && !installed) return null
   return createPortal(
     <header className="titlebar" data-tauri-drag-region>
       <div className="titlebar-brand" data-tauri-drag-region>
@@ -29,7 +32,7 @@ export function TitleBar() {
           </>
         )}
       </div>
-      {!isMac && (
+      {isDesktop && !isMac && (
         <div className="titlebar-buttons">
           <button onClick={win.minimize} aria-label="Minimise" title="Minimise">
             <Minus size={15} strokeWidth={1.6} />

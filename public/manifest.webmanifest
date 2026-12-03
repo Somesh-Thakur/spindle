@@ -1,9 +1,10 @@
 {
   "name": "Spindle",
   "short_name": "Spindle",
-  "description": "Every record you love, on every screen.",
+  "description": "A music player with synced lyrics and karaoke, on every screen.",
   "start_url": "./",
   "display": "standalone",
+  "display_override": ["window-controls-overlay"],
   "background_color": "#07060b",
   "theme_color": "#07060b",
   "icons": [

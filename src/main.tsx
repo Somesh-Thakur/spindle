@@ -12,6 +12,7 @@ import { startDesktop } from './lib/desktop'
 import { startRemoteHost } from './lib/remote'
 import { startConnect } from './lib/connect'
 import { startTesterActivity } from './lib/testers'
+import { startTitleBar } from './lib/wco'
 import { startDiscordHelper } from './lib/discordHelper'
 import { startErrorReporting } from './lib/errors'
 import { startIosGapFix } from './lib/iosGap'
@@ -79,6 +80,9 @@ startSpeakerApp()
 
 // Testers: keep their ID from expiring while they use Spindle (removed after 14 idle days).
 startTesterActivity()
+
+// Installed from Chrome or Edge: Spindle's own title bar (lib/wco.ts).
+startTitleBar()
 
 // Spindle Connect: play on your other devices, with this one as the remote.
 startConnect()

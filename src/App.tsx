@@ -95,6 +95,16 @@ export default function App() {
   return <Shell />
 }
 
+/** The window and taskbar read the song while one plays, otherwise just "Spindle" (not the long search title). */
+function WindowTitle() {
+  const track = useCurrent()
+  const playing = usePlayer((s) => s.isPlaying)
+  useEffect(() => {
+    document.title = playing && track ? `${track.title} · ${track.artist.split(/,|&/)[0].trim()}` : 'Spindle'
+  }, [track, playing])
+  return null
+}
+
 function Shell() {
   const location = useLocation()
   const mainRef = useRef<HTMLElement>(null)
@@ -130,6 +140,7 @@ function Shell() {
       {liveBackground && <AuraField />}
       {/* The remote for another device plays nothing itself (lib/connect.ts). */}
       {!remote && <AudioEngine />}
+      <WindowTitle />
       <a className="skip-link" href="#main" onClick={(e) => (e.preventDefault(), mainRef.current?.focus())}>
         Skip to content
       </a>

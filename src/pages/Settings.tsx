@@ -357,7 +357,7 @@ function AppSection() {
               <MonitorPlay size={15} /> Install Spindle
             </button>
           ) : (
-            <span className="set-hint">{installed ? 'Installed' : 'Use the install icon in the address bar'}</span>
+            <span className="set-hint">{installed ? 'Installed' : 'Install icon in the address bar'}</span>
           )}
         </Row>
       )}
