@@ -129,7 +129,7 @@ const fold = (s = '') =>
     .trim()
 
 /** Other versions of a song: only a match when that version is what was asked for. */
-const VERSION = /\b(remix|mashup|cover|jhankar|lofi|lo fi|slowed|reverb|reprise|karaoke|instrumental|unplugged|8d|nightcore|mix)\b/
+const VERSION = /\b(remix|mashup|cover|jhankar|lofi|lo fi|slowed|sped up|reverb|reprise|karaoke|instrumental|unplugged|8d|nightcore|mix)\b/
 
 /**
  * 0–1 confidence that a search hit is the imported song. `rank` is its place in
