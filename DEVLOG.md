@@ -4,6 +4,16 @@ Every update to [Spindle](https://spindle.someshthakur.tech/), what went wrong a
 
 <!-- Written by `npm run devlog` from src/lib/devlog.json. Edit that file, not this one. -->
 
+## Wrapped titles no longer split in half
+
+*3 December 2026 · 🐛 Fix*
+
+Big words in Wrapped, like the title and your listening type, now shrink to fit the screen instead of breaking across two lines.
+
+**What went wrong:** The big titles stretch wider as they animate in. On some screens a long word grew past the edge and the browser split it, so "Wrapped" showed up as "WRAP" over "PED". The share cards could do the same with a long name.
+
+**How it was fixed:** Spindle now measures the widest word at its final, stretched size and scales the text down just enough to fit, again whenever the window changes size. The share cards do the same before drawing.
+
 ## Make a playlist with AI
 
 *3 December 2026 · ✨ Feature*

@@ -10,6 +10,7 @@ import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import { Artwork } from '../components/Artwork'
 import { extractPalette } from '../lib/color'
+import { FitBox } from '../lib/fitWords'
 import { trackArt } from '../lib/format'
 import { leadArtist, PERIODS, useHistory, type Period } from '../lib/history'
 import { drawStats, STORY_H, STORY_W, storyBlob } from '../lib/storyCard'
@@ -732,7 +733,7 @@ function WrappedView() {
             <i />
             <i />
           </div>
-          <div className="wr-body">
+          <FitBox className="wr-body">
             <motion.p className="wr-kicker" {...rise()}>
               Spindle
             </motion.p>
@@ -757,7 +758,7 @@ function WrappedView() {
                 </motion.div>
               </>
             )}
-          </div>
+          </FitBox>
         </div>
       </div>
     )
@@ -825,7 +826,7 @@ function WrappedView() {
               <i />
               <i />
             </div>
-            <div className="wr-body">{slide.node}</div>
+            <FitBox className="wr-body">{slide.node}</FitBox>
           </motion.div>
         </AnimatePresence>
         {slide.song && previewOf(slide.song) && !muted && (

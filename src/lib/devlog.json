@@ -1,5 +1,14 @@
 [
   {
+    "id": "2026-12-03-wrapped-fit",
+    "date": "2026-12-03",
+    "tag": "fix",
+    "title": "Wrapped titles no longer split in half",
+    "summary": "Big words in Wrapped, like the title and your listening type, now shrink to fit the screen instead of breaking across two lines.",
+    "problem": "The big titles stretch wider as they animate in. On some screens a long word grew past the edge and the browser split it, so \"Wrapped\" showed up as \"WRAP\" over \"PED\". The share cards could do the same with a long name.",
+    "fix": "Spindle now measures the widest word at its final, stretched size and scales the text down just enough to fit, again whenever the window changes size. The share cards do the same before drawing."
+  },
+  {
     "id": "2026-12-03-ai-playlists",
     "date": "2026-12-03",
     "tag": "feature",

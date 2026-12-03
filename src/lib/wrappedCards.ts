@@ -19,10 +19,18 @@ function kicker(ctx: CanvasRenderingContext2D, text: string, y: number) {
   ctx.globalAlpha = 1
 }
 
+/** The biggest size up to `size` at which every word fits in `width`, so a long word shrinks instead of splitting. */
+function fitSize(ctx: CanvasRenderingContext2D, text: string, size: number, width: number) {
+  ctx.font = `800 ${size}px Anybody, ${SANS}`
+  const widest = Math.max(0, ...text.split(/\s+/).map((w) => ctx.measureText(w).width))
+  return widest > width ? Math.floor((size * width) / widest) : size
+}
+
 function big(ctx: CanvasRenderingContext2D, text: string, y: number, size = 92, maxLines = 2) {
   ctx.fillStyle = ink
   ctx.textAlign = 'center'
   ctx.textBaseline = 'top'
+  size = fitSize(ctx, text, size, 940)
   ctx.font = `800 ${size}px Anybody, ${SANS}`
   return fillLines(ctx, wrap(ctx, text, 940, maxLines), STORY_W / 2, y, size * 1.02)
 }
@@ -87,8 +95,9 @@ async function artistCard(ctx: CanvasRenderingContext2D, a: ArtistCard, period: 
   circle(ctx, img, STORY_W / 2, y + 400, 230)
   ctx.fillStyle = ink
   ctx.textBaseline = 'top'
-  ctx.font = `800 76px Anybody, ${SANS}`
-  const end = fillLines(ctx, wrap(ctx, a.name, cw - 100, 2), STORY_W / 2, y + 680, 80)
+  const nameSize = fitSize(ctx, a.name, 76, cw - 100)
+  ctx.font = `800 ${nameSize}px Anybody, ${SANS}`
+  const end = fillLines(ctx, wrap(ctx, a.name, cw - 100, 2), STORY_W / 2, y + 680, nameSize * 1.05)
   // Stats grid
   const stats: [string, string][] = [
     ['Minutes', a.minutes.toLocaleString()],
