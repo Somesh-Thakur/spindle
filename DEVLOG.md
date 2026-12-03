@@ -4,6 +4,16 @@ Every update to [Spindle](https://spindle.someshthakur.tech/), what went wrong a
 
 <!-- Written by `npm run devlog` from src/lib/devlog.json. Edit that file, not this one. -->
 
+## Shared playlists, with notes on songs
+
+*4 December 2026 · ✨ Feature*
+
+Build a playlist together with friends. Everyone in it can add, move and remove songs, leave a short note on any song, and see who added what. Changes show up for everyone straight away.
+
+**What went wrong:** Playlists only lived in your own library, so the only way to make one with friends was to send links back and forth.
+
+**How it was fixed:** Start one from Library (New shared playlist), or open any of your playlists and choose Build with friends. Shared playlists appear in every song’s Add to playlist menu. Each song is saved on its own, so two people adding at the same moment never lose each other’s songs. Only friends can be added. If the person who made it leaves, the next person takes over, and the last one out deletes it.
+
 ## Friends
 
 *3 December 2026 · ✨ Feature*

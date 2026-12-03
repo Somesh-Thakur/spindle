@@ -53,6 +53,7 @@ import {
   SharedPage,
   FriendsPage,
   FriendInvitePage,
+  CollabPage,
   ShareSheet,
   StatsPage,
   WrappedPage,
@@ -182,6 +183,7 @@ function Shell() {
               <Route path="/shared/:code" element={<SharedPage />} />
               <Route path="/friends" element={<FriendsPage />} />
               <Route path="/friend/:code" element={<FriendInvitePage />} />
+              <Route path="/collab/:id" element={<CollabPage />} />
               <Route path="/settings" element={<SettingsPage />} />
               <Route path="/account" element={<SettingsPage />} />
               <Route path="/liked" element={<LikedPage />} />

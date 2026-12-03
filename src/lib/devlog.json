@@ -1,5 +1,14 @@
 [
   {
+    "id": "2026-12-04-shared-playlists",
+    "date": "2026-12-04",
+    "tag": "feature",
+    "title": "Shared playlists, with notes on songs",
+    "summary": "Build a playlist together with friends. Everyone in it can add, move and remove songs, leave a short note on any song, and see who added what. Changes show up for everyone straight away.",
+    "problem": "Playlists only lived in your own library, so the only way to make one with friends was to send links back and forth.",
+    "fix": "Start one from Library (New shared playlist), or open any of your playlists and choose Build with friends. Shared playlists appear in every song’s Add to playlist menu. Each song is saved on its own, so two people adding at the same moment never lose each other’s songs. Only friends can be added. If the person who made it leaves, the next person takes over, and the last one out deletes it."
+  },
+  {
     "id": "2026-12-03-friends",
     "date": "2026-12-03",
     "tag": "feature",

@@ -34,6 +34,7 @@ export const MakePlaylistPage = named(() => import('./pages/MakePlaylist'), 'Mak
 export const DevlogPage = named(() => import('./pages/Devlog'), 'DevlogPage')
 export const SharedPage = named(() => import('./pages/Shared'), 'SharedPage')
 export const FriendsPage = named(() => import('./pages/Friends'), 'FriendsPage')
+export const CollabPage = named(() => import('./pages/Collab'), 'CollabPage')
 export const FriendInvitePage = named(() => import('./pages/Friends'), 'FriendInvitePage')
 export const SettingsPage = named(() => import('./pages/Settings'), 'SettingsPage')
 export const DownloadsPage = named(() => import('./pages/Downloads'), 'DownloadsPage')

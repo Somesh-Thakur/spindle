@@ -1022,3 +1022,261 @@ grant execute on function public.set_profile(text), public.friend_invite(), publ
   to authenticated;
 revoke execute on function public.friend_peek(text) from public;
 grant execute on function public.friend_peek(text) to anon, authenticated;
+
+-- ---------- Shared playlists ----------
+-- Playlists friends build together. They live here, not in anyone's library doc:
+-- one row per song, so two people adding at once never overwrite each other.
+-- Members read through RLS (which live updates need); every change goes through
+-- the functions below. A playlist can be shared only with the owner's friends.
+create table if not exists public.shared_playlists (
+  id uuid primary key default gen_random_uuid(),
+  owner uuid not null references auth.users (id) on delete cascade,
+  name text not null check (length(name) between 1 and 100),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create table if not exists public.shared_playlist_members (
+  playlist_id uuid not null references public.shared_playlists (id) on delete cascade,
+  user_id uuid not null references auth.users (id) on delete cascade,
+  added_at timestamptz not null default now(),
+  primary key (playlist_id, user_id)
+);
+create index if not exists shared_playlist_members_user on public.shared_playlist_members (user_id);
+create table if not exists public.shared_playlist_items (
+  playlist_id uuid not null references public.shared_playlists (id) on delete cascade,
+  track_id text not null check (length(track_id) <= 200),
+  track jsonb not null check (jsonb_typeof(track) = 'object' and length(track::text) <= 2500),
+  position double precision not null,
+  added_by uuid references auth.users (id) on delete set null,
+  added_at timestamptz not null default now(),
+  note text check (length(note) <= 200),
+  note_by uuid references auth.users (id) on delete set null,
+  primary key (playlist_id, track_id)
+);
+create index if not exists shared_playlist_items_order on public.shared_playlist_items (playlist_id, position);
+
+alter table public.shared_playlists enable row level security;
+alter table public.shared_playlist_members enable row level security;
+alter table public.shared_playlist_items enable row level security;
+revoke all on public.shared_playlists, public.shared_playlist_members, public.shared_playlist_items from anon, authenticated;
+grant select on public.shared_playlists, public.shared_playlist_members, public.shared_playlist_items to authenticated;
+
+create or replace function public.collab_member(p_id uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.shared_playlist_members where playlist_id = p_id and user_id = auth.uid())
+$$;
+revoke execute on function public.collab_member(uuid) from public, anon;
+grant execute on function public.collab_member(uuid) to authenticated;
+
+drop policy if exists "shared playlists: members" on public.shared_playlists;
+create policy "shared playlists: members" on public.shared_playlists for select using (public.collab_member(id));
+drop policy if exists "shared playlist members: members" on public.shared_playlist_members;
+create policy "shared playlist members: members" on public.shared_playlist_members for select using (public.collab_member(playlist_id));
+drop policy if exists "shared playlist items: members" on public.shared_playlist_items;
+create policy "shared playlist items: members" on public.shared_playlist_items for select using (public.collab_member(playlist_id));
+
+-- Refuse anyone who isn't a member, and mark the playlist as changed.
+create or replace function public.collab_check(p_id uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if auth.uid() is null then raise exception 'not signed in'; end if;
+  if not public.collab_member(p_id) then raise exception 'You’re not in this playlist.'; end if;
+  update public.shared_playlists set updated_at = now() where id = p_id;
+end $$;
+revoke execute on function public.collab_check(uuid) from public, anon, authenticated;
+
+-- Add songs to the end, skipping any already there. Returns how many were added.
+create or replace function public.collab_add(p_id uuid, p_tracks jsonb) returns int
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_pos double precision;
+  v_have int;
+  v_added int;
+begin
+  perform public.collab_check(p_id);
+  if jsonb_typeof(p_tracks) <> 'array' then raise exception 'bad songs'; end if;
+  perform pg_advisory_xact_lock(hashtext('collab:' || p_id::text));
+  select coalesce(max(position), 0), count(*) into v_pos, v_have from public.shared_playlist_items where playlist_id = p_id;
+  if v_have + jsonb_array_length(p_tracks) > 2000 then raise exception 'A shared playlist holds up to 2000 songs.'; end if;
+  insert into public.shared_playlist_items (playlist_id, track_id, track, position, added_by)
+  select p_id, t ->> 'id', t, v_pos + i, auth.uid()
+  from (select distinct on (t ->> 'id') t, i from jsonb_array_elements(p_tracks) with ordinality x (t, i)
+        where jsonb_typeof(t) = 'object' and t ->> 'id' is not null order by t ->> 'id', i) s
+  on conflict do nothing;
+  get diagnostics v_added = row_count;
+  return v_added;
+end $$;
+
+-- A new shared playlist, owned by the listener, optionally with songs and friends.
+create or replace function public.collab_create(p_name text, p_tracks jsonb default '[]', p_friends uuid[] default '{}') returns uuid
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_id uuid;
+  f uuid;
+begin
+  if auth.uid() is null then raise exception 'not signed in'; end if;
+  if (select count(*) from public.shared_playlists where owner = auth.uid()) >= 100 then
+    raise exception 'You can own up to 100 shared playlists.';
+  end if;
+  insert into public.shared_playlists (owner, name) values (auth.uid(), left(coalesce(nullif(trim(p_name), ''), 'Shared playlist'), 100))
+  returning id into v_id;
+  insert into public.shared_playlist_members (playlist_id, user_id) values (v_id, auth.uid());
+  perform public.collab_add(v_id, coalesce(p_tracks, '[]'));
+  foreach f in array coalesce(p_friends, '{}') loop
+    perform public.collab_invite(v_id, f);
+  end loop;
+  return v_id;
+end $$;
+
+-- Bring a friend in. Any member may, but only friends of the owner can join.
+create or replace function public.collab_invite(p_id uuid, p_friend uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_owner uuid;
+begin
+  perform public.collab_check(p_id);
+  select owner into v_owner from public.shared_playlists where id = p_id;
+  if not public.are_friends(auth.uid(), p_friend) or (p_friend <> v_owner and v_owner <> auth.uid() and not public.are_friends(v_owner, p_friend)) then
+    raise exception 'You can only add friends.';
+  end if;
+  if (select count(*) from public.shared_playlist_members where playlist_id = p_id) >= 50 then
+    raise exception 'A shared playlist holds up to 50 people.';
+  end if;
+  insert into public.shared_playlist_members (playlist_id, user_id) values (p_id, p_friend) on conflict do nothing;
+end $$;
+
+create or replace function public.collab_remove(p_id uuid, p_track text) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform public.collab_check(p_id);
+  delete from public.shared_playlist_items where playlist_id = p_id and track_id = p_track;
+end $$;
+
+-- Move a song to a new spot (the app picks a position between its new neighbours).
+create or replace function public.collab_move(p_id uuid, p_track text, p_position double precision) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform public.collab_check(p_id);
+  update public.shared_playlist_items set position = p_position where playlist_id = p_id and track_id = p_track;
+end $$;
+
+-- A short note on a song ("the bridge at 2:10!"); empty clears it.
+create or replace function public.collab_note(p_id uuid, p_track text, p_note text) returns void
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_note text := nullif(left(trim(coalesce(p_note, '')), 200), '');
+begin
+  perform public.collab_check(p_id);
+  update public.shared_playlist_items set note = v_note, note_by = case when v_note is null then null else auth.uid() end
+  where playlist_id = p_id and track_id = p_track;
+end $$;
+
+create or replace function public.collab_rename(p_id uuid, p_name text) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform public.collab_check(p_id);
+  if nullif(trim(p_name), '') is null then raise exception 'Give it a name.'; end if;
+  update public.shared_playlists set name = left(trim(p_name), 100) where id = p_id;
+end $$;
+
+-- Leave a playlist. If the owner leaves, the longest-standing member takes over;
+-- the last one out deletes it.
+create or replace function public.collab_leave(p_id uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_next uuid;
+begin
+  perform public.collab_check(p_id);
+  delete from public.shared_playlist_members where playlist_id = p_id and user_id = auth.uid();
+  if exists (select 1 from public.shared_playlists where id = p_id and owner = auth.uid()) then
+    select user_id into v_next from public.shared_playlist_members where playlist_id = p_id order by added_at limit 1;
+    if v_next is null then delete from public.shared_playlists where id = p_id;
+    else update public.shared_playlists set owner = v_next where id = p_id;
+    end if;
+  end if;
+end $$;
+
+-- The owner can take someone out, or delete the playlist for everyone.
+create or replace function public.collab_kick(p_id uuid, p_user uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not exists (select 1 from public.shared_playlists where id = p_id and owner = auth.uid()) then
+    raise exception 'Only the owner can do that.';
+  end if;
+  if p_user <> auth.uid() then delete from public.shared_playlist_members where playlist_id = p_id and user_id = p_user; end if;
+end $$;
+
+create or replace function public.collab_delete(p_id uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not exists (select 1 from public.shared_playlists where id = p_id and owner = auth.uid()) then
+    raise exception 'Only the owner can delete it.';
+  end if;
+  delete from public.shared_playlists where id = p_id;
+end $$;
+
+-- The listener's shared playlists, for the library.
+create or replace function public.my_collabs()
+returns table (id uuid, name text, owner uuid, members jsonb, count int, arts jsonb, updated_at timestamptz)
+language sql stable security definer set search_path = '' as $$
+  select s.id, s.name, s.owner,
+    (select jsonb_agg(jsonb_build_object('user_id', m.user_id, 'name', coalesce(nullif(p.name, ''), 'A Spindle listener')) order by m.added_at)
+       from public.shared_playlist_members m left join public.profiles p on p.user_id = m.user_id where m.playlist_id = s.id),
+    (select count(*)::int from public.shared_playlist_items i where i.playlist_id = s.id),
+    (select coalesce(jsonb_agg(a), '[]') from (select i.track ->> 'art' a from public.shared_playlist_items i
+       where i.playlist_id = s.id order by i.position limit 4) x),
+    s.updated_at
+  from public.shared_playlists s
+  where public.collab_member(s.id)
+  order by s.updated_at desc
+$$;
+
+-- One shared playlist with its songs, who added each, and any notes.
+create or replace function public.collab_get(p_id uuid) returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select case when public.collab_member(p_id) then (
+    select jsonb_build_object(
+      'id', s.id, 'name', s.name, 'owner', s.owner, 'updated_at', s.updated_at,
+      'members', (select jsonb_agg(jsonb_build_object('user_id', m.user_id, 'name', coalesce(nullif(p.name, ''), 'A Spindle listener')) order by m.added_at)
+                  from public.shared_playlist_members m left join public.profiles p on p.user_id = m.user_id where m.playlist_id = s.id),
+      'items', (select coalesce(jsonb_agg(jsonb_build_object('track', i.track, 'position', i.position, 'added_by', i.added_by,
+                  'added_at', i.added_at, 'note', i.note, 'note_by', i.note_by) order by i.position), '[]')
+                from public.shared_playlist_items i where i.playlist_id = s.id))
+    from public.shared_playlists s where s.id = p_id) end
+$$;
+
+revoke execute on function public.collab_add(uuid, jsonb), public.collab_create(text, jsonb, uuid[]), public.collab_invite(uuid, uuid),
+  public.collab_remove(uuid, text), public.collab_move(uuid, text, double precision), public.collab_note(uuid, text, text),
+  public.collab_rename(uuid, text), public.collab_leave(uuid), public.collab_kick(uuid, uuid), public.collab_delete(uuid),
+  public.my_collabs(), public.collab_get(uuid) from public, anon;
+grant execute on function public.collab_add(uuid, jsonb), public.collab_create(text, jsonb, uuid[]), public.collab_invite(uuid, uuid),
+  public.collab_remove(uuid, text), public.collab_move(uuid, text, double precision), public.collab_note(uuid, text, text),
+  public.collab_rename(uuid, text), public.collab_leave(uuid), public.collab_kick(uuid, uuid), public.collab_delete(uuid),
+  public.my_collabs(), public.collab_get(uuid) to authenticated;
+
+-- Blocking someone also takes them out of the blocker's shared playlists, and the
+-- blocker out of theirs.
+create or replace function public.block_user(p_user uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if auth.uid() is null then raise exception 'not signed in'; end if;
+  if p_user = auth.uid() then return; end if;
+  insert into public.blocks (blocker, blocked) values (auth.uid(), p_user) on conflict do nothing;
+  delete from public.friendships where a = least(auth.uid(), p_user) and b = greatest(auth.uid(), p_user);
+  delete from public.shared_playlist_members m using public.shared_playlists s
+  where s.id = m.playlist_id and ((s.owner = auth.uid() and m.user_id = p_user) or (s.owner = p_user and m.user_id = auth.uid()));
+end $$;
+
+-- Members see changes live.
+do $$
+begin
+  alter publication supabase_realtime add table public.shared_playlist_items;
+exception when duplicate_object then null;
+end
+$$;
+do $$
+begin
+  alter publication supabase_realtime add table public.shared_playlists;
+exception when duplicate_object then null;
+end
+$$;

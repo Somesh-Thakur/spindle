@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { Check, ChevronLeft, ChevronRight, Disc3, Heart, ListEnd, ListMusic, ListStart, MoreHorizontal, Play, Plus, User, UserPlus, Share, ArrowDownToLine, CircleCheck } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, Disc3, Heart, ListEnd, ListMusic, ListStart, MoreHorizontal, Play, Plus, User, UserPlus, Users, Share, ArrowDownToLine, CircleCheck } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
@@ -13,6 +13,7 @@ import { useCurrent, usePlayer } from '../store/player'
 import { Artwork } from './Artwork'
 import { Equalizer } from './Equalizer'
 import { toast } from './Toast'
+import { addToCollab, useCollabs } from '../lib/collab'
 
 interface Props {
   track: Track
@@ -331,6 +332,7 @@ function PlaylistChooser({
   onDone: () => void
 }) {
   const { addToPlaylist, createPlaylist } = usePlayer.getState()
+  const collabs = useCollabs((s) => s.list)
   const nav = useNavigate()
   return (
     <>
@@ -353,6 +355,22 @@ function PlaylistChooser({
       >
         <Plus size={16} /> New playlist
       </button>
+      {collabs?.map((c) => (
+        <button
+          key={c.id}
+          role="menuitem"
+          onClick={() => {
+            onDone()
+            addToCollab(c.id, [track]).then(
+              (n) => toast(n ? `Added to ${c.name}` : `Already in ${c.name}`),
+              (e) => toast(e.message),
+            )
+          }}
+        >
+          <Users size={16} /> <span className="menu-label">{c.name}</span>
+          <small className="menu-note">Shared</small>
+        </button>
+      ))}
       {playlists.map((p) => {
         const has = p.tracks.some((t) => t.id === track.id)
         return (

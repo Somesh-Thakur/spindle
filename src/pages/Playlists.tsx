@@ -1,5 +1,5 @@
 import { motion, Reorder, useDragControls } from 'framer-motion'
-import { ArrowDownToLine, ChartNoAxesColumn, Columns2, Headphones, Loader2, Sparkles, Download, GripVertical, Heart, LayoutGrid, List, Pause, Pencil, Play, Plus, Search, Settings, Share, Shuffle, Trash2, X } from 'lucide-react'
+import { ArrowDownToLine, ChartNoAxesColumn, Columns2, Headphones, Loader2, Sparkles, Download, GripVertical, Heart, LayoutGrid, List, Pause, Pencil, Play, Plus, Search, Settings, Share, Shuffle, Trash2, UserPlus, Users, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Artwork } from '../components/Artwork'
@@ -7,6 +7,7 @@ import { Initials } from '../components/Avatar'
 import { CoverEditor } from '../components/CoverEditor'
 import { KineticTitle } from '../components/Kinetic'
 import { PlaylistCover } from '../components/PlaylistCover'
+import { FriendPicker, Mosaic } from './Collab'
 import { PlaylistRecs } from '../components/PlaylistRecs'
 import { Reveal } from '../components/Reveal'
 import { Shelf } from '../components/Shelf'
@@ -14,6 +15,7 @@ import { ArtistTile, SongTile } from '../components/Tiles'
 import { toast } from '../components/Toast'
 import { TrackMenu } from '../components/TrackRow'
 import { fmtTime } from '../lib/format'
+import { createCollab, shareLocalPlaylist, useCollabs } from '../lib/collab'
 import { useDownloads } from '../lib/offline'
 import { openShare, playlistShare } from '../lib/share'
 import { smartShuffle } from '../lib/smartShuffle'
@@ -101,6 +103,8 @@ export function PlaylistPage() {
   const [smartBusy, setSmartBusy] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
   const nav = useNavigate()
+  const signedIn = useAccount((s) => s.status === 'in')
+  const [picker, setPicker] = useState(false)
 
   // Get the first songs ready, so pressing play or a song starts right away.
   useEffect(() => {
@@ -188,6 +192,11 @@ export function PlaylistPage() {
             <button className="btn" onClick={() => openShare(playlistShare(p))} disabled={!p.tracks.length}>
               <Share size={15} /> Share
             </button>
+            {signedIn && (
+              <button className="btn" onClick={() => setPicker(true)} title="Make it a shared playlist friends can add to">
+                <UserPlus size={15} /> Build with friends
+              </button>
+            )}
             <button
               className={`btn btn-ghost ${confirm ? 'is-danger' : ''}`}
               onClick={() => {
@@ -249,6 +258,17 @@ export function PlaylistPage() {
       )}
 
       <PlaylistRecs playlist={p} />
+      <FriendPicker
+        open={picker}
+        title="Build this playlist with friends"
+        exclude={[]}
+        onClose={() => setPicker(false)}
+        onPick={async (ids) => {
+          const id = await shareLocalPlaylist(p, ids)
+          toast(`${p.name} is shared now. Everyone in it can add songs.`)
+          nav(`/collab/${id}`, { replace: true })
+        }}
+      />
     </div>
   )
 }
@@ -275,6 +295,9 @@ export function LibraryPage() {
   const nav = useNavigate()
 
   const create = () => nav(`/playlist/${usePlayer.getState().createPlaylist()}?rename=1`)
+  const collabs = useCollabs((s) => s.list)
+  const signedIn = useAccount((s) => s.status === 'in')
+  const [picker, setPicker] = useState(false)
 
   return (
     <div className="page">
@@ -337,6 +360,20 @@ export function LibraryPage() {
             </Link>
           </Reveal>
         ))}
+        {collabs?.map((c, i) => (
+          <Reveal key={c.id} i={playlists.length + i + 1}>
+            <Link to={`/collab/${c.id}`} className="lib-card" data-cursor="open">
+              <span className="cb-lib-art">
+                <Mosaic arts={c.arts} size={240} />
+                <span className="cb-badge">
+                  <Users size={12} /> {c.members.length}
+                </span>
+              </span>
+              <span className="lib-name">{c.name}</span>
+              <span className="lib-sub">Shared · {songs(c.count)}</span>
+            </Link>
+          </Reveal>
+        ))}
         <Reveal i={playlists.length + 1}>
           <button className="lib-card lib-new" onClick={create}>
             <span className="lib-new-art">
@@ -346,7 +383,29 @@ export function LibraryPage() {
             <span className="lib-sub">Start one from scratch</span>
           </button>
         </Reveal>
+        {signedIn && (
+          <Reveal i={playlists.length + 2}>
+            <button className="lib-card lib-new" onClick={() => setPicker(true)}>
+              <span className="lib-new-art">
+                <Users size={34} />
+              </span>
+              <span className="lib-name">New shared playlist</span>
+              <span className="lib-sub">Build one with friends</span>
+            </button>
+          </Reveal>
+        )}
       </div>
+
+      <FriendPicker
+        open={picker}
+        title="Who’s building it with you?"
+        exclude={[]}
+        onClose={() => setPicker(false)}
+        onPick={async (ids) => {
+          const id = await createCollab('Our playlist', [], ids)
+          nav(`/collab/${id}`)
+        }}
+      />
 
       {following.length > 0 && (
         <Shelf title="Artists you follow">

@@ -379,3 +379,65 @@ describe('friends', () => {
     await expect(as(null, 'select * from public.my_friends()')).rejects.toThrow()
   })
 })
+
+describe('shared playlists', () => {
+  const THEM = '44444444-4444-4444-4444-444444444444' // added in the friends tests, not a friend of ME
+  const song = (id: string) => ({ id, title: `Song ${id}`, artist: 'X', art: '' })
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const get = async (uid: string, id: string): Promise<any> => (await as<{ p: unknown }>(uid, 'select public.collab_get($1) p', [id]))[0].p
+  let id = ''
+
+  it('makes a playlist with songs and a friend in it', async () => {
+    // ME and YOU are friends by the end of the friends tests.
+    id = (await as<{ id: string }>(ME, `select public.collab_create('Road trip', $1::jsonb, array['${YOU}']::uuid[]) id`, [JSON.stringify([song('a'), song('b'), song('a')])]))[0].id
+    const p = await get(YOU, id)
+    expect(p.name).toBe('Road trip')
+    expect(p.items.map((i: { track: { id: string } }) => i.track.id)).toEqual(['a', 'b'])
+    expect(p.members.map((m: { name: string }) => m.name)).toEqual(['Me', 'You'])
+  })
+
+  it('lets every member add, and keeps both when two add at once', async () => {
+    await Promise.all([
+      as(ME, 'select public.collab_add($1, $2::jsonb)', [id, JSON.stringify([song('c')])]),
+      as(YOU, 'select public.collab_add($1, $2::jsonb)', [id, JSON.stringify([song('d'), song('a')])]),
+    ])
+    const p = await get(ME, id)
+    expect(p.items.map((i: { track: { id: string } }) => i.track.id).sort()).toEqual(['a', 'b', 'c', 'd'])
+    expect(p.items.find((i: { track: { id: string } }) => i.track.id === 'd').added_by).toBe(YOU)
+  })
+
+  it('moves songs, takes notes, and renames', async () => {
+    await as(YOU, 'select public.collab_move($1, $2, 0.5)', [id, 'd'])
+    await as(YOU, 'select public.collab_note($1, $2, $3)', [id, 'd', 'the chorus!'])
+    await as(ME, `select public.collab_rename($1, 'Goa')`, [id])
+    const p = await get(ME, id)
+    expect(p.name).toBe('Goa')
+    expect(p.items[0]).toMatchObject({ track: { id: 'd' }, note: 'the chorus!', note_by: YOU })
+    await as(ME, 'select public.collab_remove($1, $2)', [id, 'b'])
+    expect((await get(YOU, id)).items).toHaveLength(3)
+  })
+
+  it('is closed to people who aren’t in it', async () => {
+    expect(await get(THEM, id)).toBeNull()
+    expect(await as(THEM, 'select * from public.shared_playlist_items')).toHaveLength(0)
+    expect(await as(THEM, 'select * from public.my_collabs()')).toHaveLength(0)
+    await expect(as(THEM, 'select public.collab_add($1, $2::jsonb)', [id, '[]'])).rejects.toThrow(/not in this playlist/)
+    await expect(as(YOU, 'insert into public.shared_playlist_items (playlist_id, track_id, track, position) values ($1, $2, $3, 1)', [id, 'z', '{}'])).rejects.toThrow()
+    // Only friends can be brought in.
+    await expect(as(ME, `select public.collab_invite($1, '${THEM}')`, [id])).rejects.toThrow(/only add friends/)
+    expect((await as(YOU, 'select * from public.shared_playlist_items')).length).toBe(3)
+    expect((await as(YOU, 'select * from public.my_collabs()'))[0]).toMatchObject({ name: 'Goa', count: 3 })
+  })
+
+  it('hands the playlist over when the owner leaves, and blocking takes people out', async () => {
+    await as(ME, 'select public.collab_leave($1)', [id])
+    expect(await get(ME, id)).toBeNull()
+    expect((await get(YOU, id)).owner).toBe(YOU)
+    await as(YOU, `select public.collab_invite($1, '${ME}')`, [id])
+    await as(YOU, `select public.block_user('${ME}')`)
+    expect(await get(ME, id)).toBeNull()
+    await as(YOU, `select public.unblock_user('${ME}')`)
+    await as(YOU, 'select public.collab_delete($1)', [id])
+    expect(await count('public.shared_playlists')).toBe(0)
+  })
+})
