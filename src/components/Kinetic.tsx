@@ -1,7 +1,7 @@
-import { motion, useMotionTemplate, useScroll, useTransform } from 'framer-motion'
+import { motion, useMotionTemplate, useTransform } from 'framer-motion'
 import { useRef, type ReactNode } from 'react'
 import { useBeat } from '../lib/beat'
-import { useScrollRoot } from '../lib/scroll'
+import { enteringView, useScrollProgress } from '../lib/scroll'
 import { useIsPhone } from '../lib/useIsPhone'
 
 type TitleProps = { children: ReactNode; as?: 'h1' | 'h2'; className?: string }
@@ -17,9 +17,8 @@ function StillTitle({ children, as = 'h2', className = '' }: TitleProps) {
 }
 
 function MovingTitle({ children, as = 'h2', className = '' }: TitleProps) {
-  const root = useScrollRoot()
   const ref = useRef<HTMLHeadingElement>(null)
-  const { scrollYProgress } = useScroll({ container: root, target: ref, offset: ['start end', 'center 45%'] })
+  const scrollYProgress = useScrollProgress(ref, enteringView)
   const wdth = useTransform(scrollYProgress, [0, 1], [52, 118], { clamp: true })
   const opacity = useTransform(scrollYProgress, [0, 0.4], [0, 1])
   const fvs = useMotionTemplate`'wdth' ${wdth}, 'wght' 800`

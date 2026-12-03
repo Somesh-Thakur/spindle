@@ -1,8 +1,8 @@
-import { AnimatePresence, motion, useMotionValueEvent, useScroll } from 'framer-motion'
+import { AnimatePresence, motion, useMotionValueEvent } from 'framer-motion'
 import { Play } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { trackArt } from '../lib/format'
-import { useScrollRoot } from '../lib/scroll'
+import { throughSection, useScrollProgress } from '../lib/scroll'
 import type { Track } from '../lib/types'
 import { usePlayer } from '../store/player'
 
@@ -14,14 +14,13 @@ const DEPTH = 6
  * passed tip forward out of the way.
  */
 export function Crate({ tracks, title, lede }: { tracks: Track[]; title: string; lede: string }) {
-  const root = useScrollRoot()
   const sec = useRef<HTMLElement>(null)
   const cards = useRef<(HTMLButtonElement | null)[]>([])
   const headRef = useRef<HTMLHeadingElement>(null)
   const [active, setActive] = useState(0)
   const playList = usePlayer((s) => s.playList)
   const n = tracks.length
-  const { scrollYProgress } = useScroll({ container: root, target: sec, offset: ['start start', 'end end'] })
+  const scrollYProgress = useScrollProgress(sec, throughSection)
 
   const layout = (v: number) => {
     const pos = v * (n - 1)

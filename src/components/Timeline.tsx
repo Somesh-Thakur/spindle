@@ -1,16 +1,15 @@
-import { useMotionValueEvent, useScroll } from 'framer-motion'
+import { useMotionValueEvent } from 'framer-motion'
 import { useLayoutEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { ERAS } from '../lib/catalog'
-import { useScrollRoot } from '../lib/scroll'
+import { throughSection, useScrollProgress } from '../lib/scroll'
 
 /** Vertical scroll drives a horizontal walk through the decades. */
 export function Timeline() {
-  const root = useScrollRoot()
   const sec = useRef<HTMLElement>(null)
   const pin = useRef<HTMLDivElement>(null)
   const track = useRef<HTMLDivElement>(null)
-  const { scrollYProgress } = useScroll({ container: root, target: sec, offset: ['start start', 'end end'] })
+  const scrollYProgress = useScrollProgress(sec, throughSection)
 
   // Moves the strip and lights each decade by how close it is to the middle.
   const update = (v: number) => {
