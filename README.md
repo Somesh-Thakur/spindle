@@ -23,6 +23,8 @@ Spindle is built like an after-hours record store: a living colour field behind 
 
 The name is the pin at the centre of a turntable that every record spins on. In the wordmark, the dot of the **i** is a tiny record that spins while music plays.
 
+What changed, what broke and how it was fixed: read the **[dev log](DEVLOG.md)**.
+
 ## Features
 
 **Listening**

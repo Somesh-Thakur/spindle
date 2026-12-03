@@ -5,6 +5,7 @@ import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { displayName, useAccount } from '../lib/sync'
 import { usePlayer } from '../store/player'
 import { Initials } from './Avatar'
+import { DevlogBell } from './DevlogBell'
 import { Logo, Wordmark } from './Brand'
 import { PlaylistCover } from './PlaylistCover'
 
@@ -91,10 +92,13 @@ export function Sidebar() {
 
   return (
     <aside className="sidebar">
-      <NavLink to="/" className="brand" aria-label="Spindle home">
-        <Logo size={30} spinning={playing} />
-        <Wordmark />
-      </NavLink>
+      <div className="brand-row">
+        <NavLink to="/" className="brand" aria-label="Spindle home">
+          <Logo size={30} spinning={playing} />
+          <Wordmark />
+        </NavLink>
+        <DevlogBell />
+      </div>
       <SideSearch />
       <nav className="side-nav" aria-label="Main">
         {MAIN.map((l) => (
@@ -132,6 +136,9 @@ export function Sidebar() {
           </NavLink>
           <NavLink to="/feedback" className="side-about">
             Feedback
+          </NavLink>
+          <NavLink to="/devlog" className="side-about">
+            Dev log
           </NavLink>
         </div>
       </div>

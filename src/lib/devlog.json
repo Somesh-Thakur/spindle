@@ -1,0 +1,137 @@
+[
+  {
+    "id": "2026-12-03-ai-playlists",
+    "date": "2026-12-03",
+    "tag": "feature",
+    "title": "Make a playlist with AI",
+    "summary": "Describe a playlist in your own words, like “a 4 hour road trip with 80s and 90s Bollywood”, and Spindle builds it. It works out the length from what you ask, so a 4 hour trip really is 4 hours, not 30 songs.",
+    "problem": "The first real test found only 29 of 68 suggested songs and stopped at 2½ hours. Gemini was overloaded so a weaker backup answered, naming the wrong singers and adding 2010s songs to an 80s/90s playlist. A few covers and mashups slipped in too.",
+    "fix": "Spindle now asks Gemini again, then tries Gemini Flash-Lite before any backup. The AI gives every song’s release year, and songs outside the era you asked for are dropped. Matching skips remixes, mashups, sped-up and Jhankar versions, and accepts a song under any of its singers. Every suggestion is still checked against real songs, so nothing made up gets in."
+  },
+  {
+    "id": "2026-12-03-wrapped",
+    "date": "2026-12-03",
+    "tag": "feature",
+    "title": "Spindle Wrapped, remade",
+    "summary": "Fifteen slides with a soundtrack of your own songs: your first song, biggest day, month by month, listening type, sound and era, a collectible top-artist card, a countdown and a quiz to guess your number one.",
+    "problem": "Most listening on Spindle is YouTube songs, which come with no genre, release year or preview clip. Only 23% of minutes had any of them, so the genre and era slides were nearly empty and there was nothing to play behind the story.",
+    "fix": "Wrapped looks up your 40 most-played songs on iTunes once and remembers the answers on your device, which fills in genres, years and preview clips for the songs that matter most."
+  },
+  {
+    "id": "2026-12-03-scroll",
+    "date": "2026-12-03",
+    "tag": "fix",
+    "title": "Scroll animations on the live site",
+    "summary": "The decades timeline and the big section titles animate as you scroll again.",
+    "problem": "On the live site the decades timeline looked stuck loading and section titles sat at 5% opacity. It worked perfectly while developing, which hid the cause for a while.",
+    "fix": "The animation library looked for the scrolling area before it existed in the built site (the development version mounts everything twice, which covered this up). Spindle now tracks scrolling itself once the page is ready."
+  },
+  {
+    "id": "2026-12-03-installed",
+    "date": "2026-12-03",
+    "tag": "feature",
+    "title": "The installed app looks like Spindle",
+    "summary": "Installed on a computer, Spindle has its own title bar, shows the playing song in the window title, and Settings fit any window size.",
+    "problem": "In a window around 900 pixels wide, Settings was squeezed into a narrow column and the app looked like a plain web page in a frame.",
+    "fix": "Settings now lays itself out by the space it has rather than the screen size, and the window’s title bar area is drawn by Spindle."
+  },
+  {
+    "id": "2026-12-03-desktop",
+    "date": "2026-12-03",
+    "tag": "behind",
+    "title": "Goodbye desktop app, hello Discord helper",
+    "summary": "The old desktop app is gone. Install Spindle from the browser instead, and get the tiny Spindle Discord helper (664 KB) to show what you’re playing on Discord.",
+    "problem": "Songs stopped playing inside the desktop app, and even when they worked, YouTube Premium couldn’t carry over, so ads came back.",
+    "fix": "The browser already has your YouTube sign-in, so installing the site keeps Premium. The only thing the desktop app did that a browser can’t was the Discord status, so that became a small tray helper that uses almost no memory."
+  },
+  {
+    "id": "2026-12-03-domain",
+    "date": "2026-12-03",
+    "tag": "behind",
+    "title": "spindle.someshthakur.tech",
+    "summary": "Spindle moved to its own address, and Google can now find the landing page. Old links forward automatically, keeping where they pointed.",
+    "problem": "Google Search Console first said the sitemap “is HTML”, because the old address served the app instead of the file.",
+    "fix": "The sitemap and robots file now live on the new address, and Google accepted both."
+  },
+  {
+    "id": "2026-12-02-testers",
+    "date": "2026-12-02",
+    "tag": "feature",
+    "title": "Testers, a landing page and QR sign-in",
+    "summary": "Anyone can ask to become a tester and gets a welcome email with their Spindle ID. Sign in on a computer by scanning a QR code with your phone, like WhatsApp. Testers who don’t listen for 14 days are emailed and removed, to keep spots open.",
+    "problem": "On the first landing page you couldn’t type in the tester form at all, and the section buttons sent you to a blank page.",
+    "fix": "The form had been switched off while sign-ups were closed; now it always takes typing. The buttons used page links that the app read as routes, so they now just scroll."
+  },
+  {
+    "id": "2026-11-30-speaker",
+    "date": "2026-11-30",
+    "tag": "fix",
+    "title": "Making an old tablet a smooth speaker",
+    "summary": "Spindle Speaker turns an old Android tablet into a speaker you control from your phone, with a lock-screen clock and the screen off when nothing’s playing.",
+    "problem": "On the tablet, Spindle kept the processor busy 88% of the time and scrolling stuttered more than half the time. Lyrics and karaoke crawled, and the battery dropped 5% in 20 minutes.",
+    "fix": "Animations that redrew the whole page every frame now update a few times a second, saving waits until things are quiet, and smooth transitions are off on the tablet. It went from 88% busy to about 30%, and stuttering from 58% to under 6%."
+  },
+  {
+    "id": "2026-11-29-connect",
+    "date": "2026-11-29",
+    "tag": "feature",
+    "title": "Spindle Connect",
+    "summary": "Play on another device, like a tablet speaker or a laptop, and use the one in your hand as the remote.",
+    "problem": "The tablet sat on “Waiting for internet” after joining Wi-Fi, and lost track of being a speaker after signing in.",
+    "fix": "The speaker app reloads as soon as the network comes back, and it recognises itself by the app rather than a link that sign-in replaced."
+  },
+  {
+    "id": "2026-11-22-made-for-you",
+    "date": "2026-11-22",
+    "tag": "feature",
+    "title": "Made for you, Wrapped and fades",
+    "summary": "Daily mixes built from what you play, following artists, the first Spindle Wrapped, reordering Up next, and songs that fade into each other.",
+    "problem": "Shared links showed a blank preview card, and fades between songs didn’t finish smoothly.",
+    "fix": "Many covers come as WebP images, which the card maker couldn’t draw, so it now asks for JPEG. Fades now finish before the next song starts instead of cutting off."
+  },
+  {
+    "id": "2026-11-19-premium",
+    "date": "2026-11-19",
+    "tag": "fix",
+    "title": "No ads with YouTube Premium",
+    "summary": "Spindle uses YouTube’s normal player, so if you have YouTube Premium in your browser, you get no ads.",
+    "problem": "The privacy-enhanced YouTube player doesn’t know who you are, so it played ads even for Premium members.",
+    "fix": "Switched to the normal player. Spindle still never sees your YouTube account."
+  },
+  {
+    "id": "2026-11-15-faster",
+    "date": "2026-11-15",
+    "tag": "feature",
+    "title": "Faster, private, and karaoke that works",
+    "summary": "Songs start faster, karaoke finds far more songs, Punjabi lyrics display properly, and family accounts sign in with an ID and password.",
+    "problem": "Karaoke often found no version at all, and on slow connections the app sometimes opened as the tiny mini player.",
+    "fix": "Karaoke searches more ways at once and starts with vocals off, and the next songs are prepared before you reach them."
+  },
+  {
+    "id": "2026-10-26-youtube-rules",
+    "date": "2026-10-26",
+    "tag": "behind",
+    "title": "Following YouTube’s rules",
+    "summary": "Spindle plays songs through YouTube’s own player and follows its rules, and the privacy policy was rewritten in plain language.",
+    "problem": "Playing YouTube with no video showing at all isn’t allowed.",
+    "fix": "The video is always there (small, and you can show it any time), and Spindle never downloads or copies music."
+  },
+  {
+    "id": "2026-10-24-phone",
+    "date": "2026-10-24",
+    "tag": "feature",
+    "title": "Phone app, story cards and feedback",
+    "summary": "Spindle installs on phones, shares songs as Instagram and WhatsApp story cards, and has a Feedback inbox that the developer answers.",
+    "problem": "Story cards made on the server failed for many songs, and on iPhone the app left a strip at the top and squeezed buttons.",
+    "fix": "Cards are drawn on your own device now, so every song works instantly, and the layout uses the whole iPhone screen."
+  },
+  {
+    "id": "2026-10-23-start",
+    "date": "2026-10-23",
+    "tag": "behind",
+    "title": "Spindle begins",
+    "summary": "The first version: full songs, synced lyrics and karaoke, playlist imports from Spotify, Apple Music and YouTube, and one library on every device.",
+    "problem": "Importing playlists broke on the live server on day one.",
+    "fix": "A one-line fix to how the import code loaded on Vercel, and imports have worked since."
+  }
+]

@@ -67,9 +67,14 @@ export function WhatsNew() {
                 </li>
               ))}
             </ul>
-            <button className="btn btn-primary wn-go" onClick={close} autoFocus>
-              Got it
-            </button>
+            <div className="wn-actions">
+              <a className="btn wn-log" href="#/devlog" onClick={close}>
+                Read the dev log
+              </a>
+              <button className="btn btn-primary wn-go" onClick={close} autoFocus>
+                Got it
+              </button>
+            </div>
           </motion.div>
         </motion.div>
       )}

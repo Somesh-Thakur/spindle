@@ -1,0 +1,32 @@
+# When the dev log (src/lib/devlog.json) gets new entries, post them to Discord
+# once the site has deployed. Uses DISCORD_DEVLOG_WEBHOOK (a #dev-log channel),
+# or the announcements webhook when that isn't set.
+name: Dev log
+
+on:
+  push:
+    branches: [main]
+    paths: [src/lib/devlog.json]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # Give Vercel time to put the new version live before people click through.
+      - run: sleep 120
+        if: github.event_name == 'push'
+      - run: node .github/scripts/devlog.mjs discord
+        env:
+          DISCORD_DEVLOG_WEBHOOK: ${{ secrets.DISCORD_DEVLOG_WEBHOOK }}
+          DISCORD_ANNOUNCE_WEBHOOK: ${{ secrets.DISCORD_ANNOUNCE_WEBHOOK }}

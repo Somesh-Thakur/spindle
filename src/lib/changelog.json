@@ -1,5 +1,24 @@
 [
   {
+    "version": "1.10",
+    "date": "2026-12-03",
+    "title": "Make a playlist with AI",
+    "items": [
+      {
+        "emoji": "🪄",
+        "text": "Make a playlist with AI: describe it in your own words, like “a 4 hour road trip with 80s and 90s Bollywood”, and Spindle builds it. It works out the length from what you ask, so 4 hours really is 4 hours. Find it on Home under Made for you."
+      },
+      {
+        "emoji": "✅",
+        "text": "Every song the AI suggests is checked against real songs first, so nothing made up gets in, and remixes, mashups and sped-up versions stay out unless you ask for them."
+      },
+      {
+        "emoji": "🔔",
+        "text": "New dev log: tap the bell to see every update so far, what went wrong along the way and how it was fixed."
+      }
+    ]
+  },
+  {
     "version": "1.9",
     "date": "2026-12-03",
     "title": "Spindle Wrapped, remade",

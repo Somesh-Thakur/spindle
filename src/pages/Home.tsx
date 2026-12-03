@@ -19,6 +19,7 @@ import { greeting } from '../lib/format'
 import { useAsync } from '../lib/useAsync'
 import { useIsPhone } from '../lib/useIsPhone'
 import { InstallBanner } from '../components/InstallBanner'
+import { DevlogBell } from '../components/DevlogBell'
 import { usePlayer } from '../store/player'
 
 export function Home() {
@@ -46,7 +47,10 @@ export function Home() {
     return (
       <div className="page ph-home">
         <header className="ph-hello">
-          <h1>{greeting()}</h1>
+          <div className="ph-hello-top">
+            <h1>{greeting()}</h1>
+            <DevlogBell />
+          </div>
           <Link to="/search" className="ph-search">
             <Search size={18} /> Songs, artists, albums
           </Link>
