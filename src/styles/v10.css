@@ -9,9 +9,101 @@
 }
 
 .side-foot {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  margin-top: 12px;
+}
+.side-foot-links {
   display: flex;
-  justify-content: center;
-  gap: 14px;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.side-foot-links .side-about {
+  margin: 0;
+}
+.side-foot-links .side-about + .side-about::before {
+  content: '·';
+  margin-right: 8px;
+  color: var(--text-3);
+  opacity: 0.6;
+}
+.side-made {
+  font-size: 10.5px;
+  color: var(--text-3);
+  opacity: 0.7;
+  white-space: nowrap;
+}
+.side-made:hover {
+  opacity: 1;
+}
+
+/* Weekly check-in (components/CheckIn.tsx), on the What's new card. */
+.ci-faces {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+.ci-face {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 12px 4px 10px;
+  border: 0;
+  border-radius: 14px;
+  color: var(--text-2);
+  font: inherit;
+  font-size: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  box-shadow: inset 0 0 0 1px var(--hairline);
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    box-shadow 0.15s,
+    color 0.15s,
+    transform 0.15s;
+}
+.ci-face:hover {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.08);
+}
+.ci-face.is-on {
+  color: var(--text);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+  transform: translateY(-2px);
+}
+.ci-face.is-on svg {
+  color: var(--accent);
+}
+.ci-more {
+  overflow: hidden;
+}
+.ci-note {
+  width: 100%;
+  margin-top: 14px;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: 14px;
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  resize: vertical;
+  background: rgba(255, 255, 255, 0.05);
+  box-shadow: inset 0 0 0 1px var(--hairline);
+}
+.ci-note:focus {
+  outline: none;
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+.ci-card .wn-actions {
+  margin-top: 18px;
+}
+@media (max-width: 420px) {
+  .ci-face span {
+    font-size: 10.5px;
+  }
 }
 
 .feedback-page,

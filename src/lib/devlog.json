@@ -1,5 +1,14 @@
 [
   {
+    "id": "2026-12-03-checkin",
+    "date": "2026-12-03",
+    "tag": "feature",
+    "title": "A quick weekly check-in",
+    "summary": "About once a week, a few minutes into a visit, testers get a 20-second check-in: pick a face from Bad to Love it, add a line if you like, and send. The sidebar footer got tidier too.",
+    "problem": "Almost nobody opens a feedback page on their own, so most of what testers noticed never reached the developer.",
+    "fix": "The check-in comes to you instead, at a random-ish time each week and never on top of another screen. \"Not now\" asks again in a few days."
+  },
+  {
     "id": "2026-12-03-wrapped-fit",
     "date": "2026-12-03",
     "tag": "fix",

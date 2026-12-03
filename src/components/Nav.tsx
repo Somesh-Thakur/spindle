@@ -131,14 +131,19 @@ export function Sidebar() {
       <div className="side-region">
         <AccountChip />
         <div className="side-foot">
-          <NavLink to="/about" className="side-about">
+          <nav className="side-foot-links" aria-label="More">
+            <NavLink to="/feedback" className="side-about">
+              Feedback
+            </NavLink>
+            <NavLink to="/devlog" className="side-about">
+              Dev log
+            </NavLink>
+            <NavLink to="/about" className="side-about">
+              About
+            </NavLink>
+          </nav>
+          <NavLink to="/about" className="side-made" tabIndex={-1}>
             Made by Somesh Thakur
-          </NavLink>
-          <NavLink to="/feedback" className="side-about">
-            Feedback
-          </NavLink>
-          <NavLink to="/devlog" className="side-about">
-            Dev log
           </NavLink>
         </div>
       </div>

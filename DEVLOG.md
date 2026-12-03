@@ -4,6 +4,16 @@ Every update to [Spindle](https://spindle.someshthakur.tech/), what went wrong a
 
 <!-- Written by `npm run devlog` from src/lib/devlog.json. Edit that file, not this one. -->
 
+## A quick weekly check-in
+
+*3 December 2026 · ✨ Feature*
+
+About once a week, a few minutes into a visit, testers get a 20-second check-in: pick a face from Bad to Love it, add a line if you like, and send. The sidebar footer got tidier too.
+
+**What went wrong:** Almost nobody opens a feedback page on their own, so most of what testers noticed never reached the developer.
+
+**How it was fixed:** The check-in comes to you instead, at a random-ish time each week and never on top of another screen. "Not now" asks again in a few days.
+
 ## Wrapped titles no longer split in half
 
 *3 December 2026 · 🐛 Fix*
