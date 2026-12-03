@@ -1,0 +1,31 @@
+# Builds the Spindle Discord helper (discord-helper/) for Windows and publishes it
+# as a GitHub Release: push a tag like discord-helper-v1.0.0. Spindle's Settings
+# links to the .exe in that release (src/lib/discordHelper.ts, HELPER_DOWNLOAD).
+name: Discord helper
+
+on:
+  push:
+    tags: ['discord-helper-v*']
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build
+        working-directory: discord-helper
+        run: cargo build --release
+      - name: Publish the release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp discord-helper/target/release/spindle-discord.exe SpindleDiscord.exe
+          gh release create "$GITHUB_REF_NAME" SpindleDiscord.exe \
+            --title "Spindle Discord status ${GITHUB_REF_NAME#discord-helper-v}" \
+            --notes-file discord-helper/RELEASE.md

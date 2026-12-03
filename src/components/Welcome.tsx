@@ -1,3 +1,4 @@
+import { platform } from '../lib/install'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Compass, Download, Monitor, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
@@ -86,12 +87,12 @@ export function Welcome() {
                   <small>Today’s top songs in your country</small>
                 </span>
               </button>
-              {!isDesktop && (
-                <a className="welcome-option" href="https://github.com/Somesh-Thakur/Spindle/releases/latest" target="_blank" rel="noreferrer" onClick={close}>
+              {!isDesktop && platform === 'other' && (
+                <a className="welcome-option" href="#/settings" onClick={close}>
                   <Monitor size={20} />
                   <span>
-                    <b>Get the desktop app</b>
-                    <small>Discord status, media keys and a mini player</small>
+                    <b>Install Spindle and show it on Discord</b>
+                    <small>Its own window, and your Discord status shows what you play</small>
                   </span>
                 </a>
               )}

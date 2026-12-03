@@ -9,7 +9,7 @@ import { Initials } from '../components/Avatar'
 import { KineticTitle } from '../components/Kinetic'
 import { toast } from '../components/Toast'
 import { cacheSize, clearCache } from '../lib/cache'
-import { isDesktop } from '../lib/desktop'
+import { HELPER_DOWNLOAD, setDiscordStatus, useDiscordHelper } from '../lib/discordHelper'
 import { countingOff, setCounting } from '../lib/insights'
 import { useHistory } from '../lib/history'
 import { DISCORD_INVITE, feedbackHref, useIsAdmin } from '../lib/feedback'
@@ -17,7 +17,7 @@ import { deleteShare, myShares, shareUrl, type Share } from '../lib/share'
 import { changePassword, deleteAccount, displayName, signOut, syncAgain, updateName, useAccount } from '../lib/sync'
 import { usePlayer } from '../store/player'
 import { at } from '../lib/site'
-import { openInstallGuide, useInstall } from '../lib/install'
+import { installNow, openInstallGuide, platform, useInstall } from '../lib/install'
 
 const flag = (code: string) => `https://flagcdn.com/w40/${code}.png`
 
@@ -118,13 +118,6 @@ export function SettingsPage() {
                 Source
               </a>
             </Row>
-            {!isDesktop && (
-              <Row title="Spindle for desktop" sub="A light app for Windows and Mac: Discord status, media keys, and music that keeps playing from the tray.">
-                <a className="btn btn-ghost" href="https://github.com/Somesh-Thakur/Spindle/releases/latest" target="_blank" rel="noreferrer">
-                  Download
-                </a>
-              </Row>
-            )}
             <Row title="Made by Somesh Sanjay Thakur" sub="Full-Stack & AI Automation Dev. Say hi on GitHub, LinkedIn or Instagram.">
               <Link className="btn btn-ghost" to="/about">
                 About the developer
@@ -329,21 +322,55 @@ const SHARE_KIND = { track: 'Song', playlist: 'Playlist', album: 'Album' } as co
 
 function AppSection() {
   const installed = useInstall((s) => s.installed)
+  const canInstall = useInstall((s) => !!s.prompt)
+  const discord = useDiscordHelper()
+  const phone = platform !== 'other'
+  const discordSub =
+    discord.state === 'connected'
+      ? 'Connected: your Discord status shows what you’re playing.'
+      : discord.state === 'missing'
+        ? 'The Spindle Discord helper isn’t running on this computer. Download it, open it once, and it starts with Windows from then on.'
+        : discord.state === 'looking'
+          ? 'Looking for the Spindle Discord helper…'
+          : 'Shows the song you’re playing as your Discord status, like Spotify. Needs the small Spindle Discord helper on this computer (Windows).'
   return (
     <Section id="app" title="Get the app">
       <Row
         title="On your phone"
-        sub={installed ? 'You’re using Spindle from your home screen.' : 'Add Spindle to your home screen on iPhone or Android: its own icon, full screen, no browser bars.'}
+        sub={installed && phone ? 'You’re using Spindle from your home screen.' : 'Add Spindle to your home screen on iPhone or Android: its own icon, full screen, no browser bars.'}
       >
         <button className="btn btn-ghost" onClick={openInstallGuide}>
           <Smartphone size={15} /> How to install
         </button>
       </Row>
-      <Row title="On your computer" sub="In Chrome or Edge, click the install icon at the right of the address bar, or get the Windows app with Discord status, media keys and a mini player.">
-        <a className="btn btn-ghost" href="https://github.com/Somesh-Thakur/Spindle/releases/latest" target="_blank" rel="noreferrer">
-          Windows app
-        </a>
-      </Row>
+      {!phone && (
+        <Row
+          title="On your computer"
+          sub={
+            installed
+              ? 'You’re using Spindle as an app.'
+              : 'Install Spindle from Chrome or Edge: its own window and taskbar icon. It uses your browser’s sign-ins, so YouTube Premium works and songs play without ads.'
+          }
+        >
+          {canInstall ? (
+            <button className="btn btn-ghost" onClick={() => void installNow()}>
+              <MonitorPlay size={15} /> Install Spindle
+            </button>
+          ) : (
+            <span className="set-hint">{installed ? 'Installed' : 'Use the install icon in the address bar'}</span>
+          )}
+        </Row>
+      )}
+      {!phone && (
+        <Row title="Show on Discord" sub={discordSub}>
+          {discord.on && discord.state === 'missing' && (
+            <a className="btn btn-ghost" href={HELPER_DOWNLOAD}>
+              Download helper
+            </a>
+          )}
+          <Switch on={discord.on} onChange={setDiscordStatus} label="Show what you’re playing on Discord" />
+        </Row>
+      )}
     </Section>
   )
 }

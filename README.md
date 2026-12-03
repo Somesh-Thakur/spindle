@@ -4,7 +4,7 @@
 
 # Spindle
 
-**A private music player with full songs, live lyrics, karaoke and your library synced across phone, web and desktop.**
+**A private music player with full songs, live lyrics, karaoke and your library synced across phone, PC and tablet.**
 
 [**Open Spindle →**](https://spindle.someshthakur.tech/) · in testing: become a tester on the site
 
@@ -13,7 +13,7 @@
 ![Vite](https://img.shields.io/badge/Vite-646CFF?logo=vite&logoColor=white)
 ![Supabase](https://img.shields.io/badge/Supabase-3ECF8E?logo=supabase&logoColor=white)
 ![Vercel](https://img.shields.io/badge/Vercel-000000?logo=vercel&logoColor=white)
-![Tauri](https://img.shields.io/badge/Tauri_2-24C8DB?logo=tauri&logoColor=white)
+![Rust](https://img.shields.io/badge/Rust-000000?logo=rust&logoColor=white)
 
 </div>
 
@@ -48,7 +48,7 @@ The name is the pin at the centre of a turntable that every record spins on. In 
 **Everywhere**
 - Invite-only accounts: GitHub for the owner, an ID and password for family and friends (added from `#/admin` → Family), and a library that syncs live between devices
 - Installable on iPhone and Android with a built-in step-by-step guide (it even spots Instagram's in-app browser), opens offline, lock-screen and CarPlay Now Playing controls
-- **Desktop app** for Windows and Mac: Discord “Listening to” status, media keys, and music that keeps playing from the tray ([download](https://github.com/Somesh-Thakur/Spindle/releases/latest))
+- **Install it as an app** on phone or PC, and show what you're playing as your **Discord status** with the tiny Spindle Discord helper
 - **Feedback** page for bug reports and ideas, with replies from the developer
 - Search across iTunes and YouTube Music at once (press **/** or **Ctrl+K**)
 
@@ -60,7 +60,7 @@ The name is the pin at the centre of a turntable that every record spins on. In 
 | Graphics | WebGL colour field, Canvas story cards, Web Audio visuals and vocal remover |
 | Accounts & sync | Supabase (Postgres, Auth, Realtime) with row-level security |
 | Hosting | Vercel at spindle.someshthakur.tech: the app plus functions for the importer, share pages and link-preview images; Supabase edge functions for testers and QR sign-in |
-| Desktop | Tauri 2 (Rust) around the live site, using WebView2 on Windows |
+| Discord status | A tiny Rust tray helper (`discord-helper/`), fed over a local WebSocket |
 | Music | YouTube IFrame API, iTunes Search, Audius, LRCLIB lyrics |
 
 ### How it fits together
@@ -74,8 +74,8 @@ src/
   store/        the player and library state (persisted, synced)
 server/         importer and share-page logic, shared by dev and Vercel
 api/            Vercel functions: /api/import, /api/share (/s/:code), /api/og
-desktop/        the Tauri desktop app
-.github/        CI, the old-address forwarder (GitHub Pages) and desktop releases
+discord-helper/ the Discord status tray helper (Rust)
+.github/        CI, the old-address forwarder (GitHub Pages) and Discord helper releases
 supabase/       database schema and branded email templates
 public/         brand assets, service worker, privacy and terms pages
 ```
@@ -142,25 +142,13 @@ Every push to `main` goes live in two places:
 
 Paths to files in `public/` go through `src/lib/site.ts`, so the same code works from a folder (Pages) or the domain root (Vercel).
 
-## Desktop app
+## On a computer, and Discord status
 
-`desktop/` is a [Tauri](https://tauri.app) app: a small native window (about 10 MB of its own memory) around the live site, using the browser engine already on the computer (WebView2 on Windows), so the installer is a few MB and it updates whenever the site does. It adds:
+Spindle installs from Chrome or Edge as its own app (Settings → Get the app → Install Spindle). Because it runs in your browser, YouTube Premium works there and songs play without ads.
 
-- Discord Rich Presence (“Listening to *song*” with cover art and a progress bar)
-- Media keys, a tray icon, and closing to the tray while music plays
-- An always-on-top mini player, lower memory while hidden or minimised, and outside links open in your browser
-- Its own title bar, GitHub sign-in through your browser (via a `spindle://` link), and updates that install from inside the app
+**Discord status:** [`discord-helper/`](discord-helper/) is a ~650 KB Windows tray program (a few MB of memory) that shows the song you're playing as your Discord status ("Listening to *song*" with cover art and a progress bar). Spindle sends it the song over a WebSocket on `127.0.0.1` once **Show on Discord** is switched on in Settings; only Spindle's own addresses may connect. Pushing a tag like `discord-helper-v1.0.0` builds it and publishes it as a release (`.github/workflows/discord-helper.yml`).
 
-```bash
-cd desktop
-npm install
-npm run dev     # run it
-npm run build   # make an installer in src-tauri/target/release/bundle
-```
-
-It needs [Rust](https://rustup.rs). To show Discord status, create an application at [discord.com/developers](https://discord.com/developers/applications) named **Spindle** and build with its Application ID in `SPINDLE_DISCORD_APP_ID`. Pushing a tag like `desktop-v1.0.0` builds Windows and Mac installers on GitHub and publishes them as a release (set the ID as an Actions variable of the same name).
-
-**Updates:** releases are signed so installed apps can update themselves. The signing key lives outside the repo; its contents go in the `TAURI_SIGNING_PRIVATE_KEY` Actions secret, and its public half is in `tauri.conf.json`. To ship an update, raise `version` in `desktop/src-tauri/tauri.conf.json` and `Cargo.toml`, then push a new `desktop-v…` tag. The release text becomes the notes in the app's update card. Website changes need no app update: the app loads the live site.
+The earlier Tauri desktop app was removed: a separate browser engine can't use your YouTube Premium sign-in.
 
 ## Security
 

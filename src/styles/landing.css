@@ -1176,3 +1176,10 @@
   justify-content: center;
   margin-top: 18px;
 }
+
+/* Settings: a short note in place of a button */
+.set-hint {
+  font-size: 13px;
+  color: var(--text-3, #8a8499);
+  text-align: right;
+}

@@ -12,6 +12,7 @@ import { startDesktop } from './lib/desktop'
 import { startRemoteHost } from './lib/remote'
 import { startConnect } from './lib/connect'
 import { startTesterActivity } from './lib/testers'
+import { startDiscordHelper } from './lib/discordHelper'
 import { startErrorReporting } from './lib/errors'
 import { startIosGapFix } from './lib/iosGap'
 import { startTooltips } from './lib/tooltip'
@@ -66,6 +67,9 @@ addEventListener('focus', markAway)
 
 // Record crashes so they can be fixed (src/lib/errors.ts).
 startErrorReporting()
+
+// "Show on Discord": the song goes to the Spindle Discord helper, if it's switched on (Settings).
+if (!/SpindleSpeaker/.test(navigator.userAgent)) startDiscordHelper()
 
 // Discord status, tray and media keys in the desktop app.
 startDesktop()
