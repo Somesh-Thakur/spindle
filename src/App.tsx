@@ -36,6 +36,7 @@ import {
   FullTracksPage,
   GenrePage,
   ImportPage,
+  MakePlaylistPage,
   LibraryPage,
   LikedPage,
   LyricsEditor,
@@ -167,6 +168,7 @@ function Shell() {
               <Route path="/full" element={<FullTracksPage />} />
               <Route path="/library" element={<LibraryPage />} />
               <Route path="/import" element={<ImportPage />} />
+              <Route path="/make" element={<MakePlaylistPage />} />
               <Route path="/shared/:code" element={<SharedPage />} />
               <Route path="/settings" element={<SettingsPage />} />
               <Route path="/account" element={<SettingsPage />} />

@@ -1,7 +1,7 @@
 import { useHistory } from '../lib/history'
 import { Play, Search } from 'lucide-react'
 import { useEffect } from 'react'
-import { MixTile, WrappedTile } from '../components/MixTile'
+import { MakeTile, MixTile, WrappedTile } from '../components/MixTile'
 import { ensureMixes, useMixes } from '../lib/mixes'
 import { useNewReleases } from '../lib/newReleases'
 import { Link } from 'react-router-dom'
@@ -54,16 +54,15 @@ export function Home() {
 
         <InstallBanner />
 
-        {(mixes.length > 0 || hasPlays) && (
-          <PhoneSection title="Made for you">
-            <Shelf title="">
-              {hasPlays && <WrappedTile />}
-              {mixes.map((m) => (
-                <MixTile key={m.id} mix={m} />
-              ))}
-            </Shelf>
-          </PhoneSection>
-        )}
+        <PhoneSection title="Made for you">
+          <Shelf title="">
+            <MakeTile />
+            {hasPlays && <WrappedTile />}
+            {mixes.map((m) => (
+              <MixTile key={m.id} mix={m} />
+            ))}
+          </Shelf>
+        </PhoneSection>
 
         {releases.length > 0 && (
           <PhoneSection title="New from artists you follow">
@@ -128,20 +127,19 @@ export function Home() {
 
       <Marquee items={artists} />
 
-      {(mixes.length > 0 || hasPlays) && (
-        <section className="home-sec">
-          <div className="sec-head">
-            <KineticTitle>Made for you</KineticTitle>
-            <p className="sec-lede">Mixes from what you play and like, fresh every day, and your Wrapped.</p>
-          </div>
-          <Shelf title="">
-            {hasPlays && <WrappedTile />}
-            {mixes.map((m) => (
-              <MixTile key={m.id} mix={m} />
-            ))}
-          </Shelf>
-        </section>
-      )}
+      <section className="home-sec">
+        <div className="sec-head">
+          <KineticTitle>Made for you</KineticTitle>
+          <p className="sec-lede">Make a playlist with AI, plus mixes from what you play and like and your Wrapped.</p>
+        </div>
+        <Shelf title="">
+          <MakeTile />
+          {hasPlays && <WrappedTile />}
+          {mixes.map((m) => (
+            <MixTile key={m.id} mix={m} />
+          ))}
+        </Shelf>
+      </section>
 
       {releases.length > 0 && (
         <section className="home-sec">

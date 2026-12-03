@@ -1,4 +1,4 @@
-import { Sparkles } from 'lucide-react'
+import { Sparkles, WandSparkles } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import type { Mix } from '../lib/mixes'
 import { PlaylistCover } from './PlaylistCover'
@@ -27,6 +27,19 @@ export function WrappedTile() {
       </div>
       <div className="tile-title">Spindle Wrapped</div>
       <div className="tile-sub">Your listening as a story, any time</div>
+    </Link>
+  )
+}
+
+export function MakeTile() {
+  return (
+    <Link to="/make" className="tile mix-tile wrapped-tile make-tile" data-cursor="open" style={{ ['--tint' as string]: '#ff3b5c' }}>
+      <div className="tile-art mix-art wrapped-art">
+        <WandSparkles size={56} />
+        <span className="mix-band">Made with AI</span>
+      </div>
+      <div className="tile-title">Make a playlist</div>
+      <div className="tile-sub">Describe it, any mood or length</div>
     </Link>
   )
 }

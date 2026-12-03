@@ -135,8 +135,13 @@ function confidence(hit: Track, want: ImportItem) {
   if (!wt) return 0
   const words = wt.split(' ').filter((w) => w.length > 1)
   let s = ht === wt ? 0.55 : ht.includes(wt) || wt.includes(ht) ? 0.45 : (words.filter((w) => ht.includes(w)).length / Math.max(1, words.length)) * 0.35
-  const wa = fold(want.artist).split(' ')[0]
-  if (!wa || fold(hit.artist).includes(wa)) s += 0.3
+  // Any credited artist counts: a film song may be listed under either singer.
+  const wanted = want.artist
+    .split(/,|&|\band\b| x /i)
+    .map((a) => fold(a).split(' ')[0])
+    .filter(Boolean)
+  const ha = fold(hit.artist)
+  if (!wanted.length || wanted.some((a) => ha.includes(a))) s += 0.3
   if (want.duration && hit.duration) {
     const d = Math.abs(want.duration - hit.duration)
     s += d < 4 ? 0.15 : d < 12 ? 0.08 : d > 40 ? -0.2 : 0

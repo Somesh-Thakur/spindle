@@ -292,3 +292,18 @@ describe('QR sign-in', () => {
     await expect(as(null, 'select public.qr_start($1, $2)', ['short', 'x'])).rejects.toThrow()
   })
 })
+
+describe('AI playlist limit', () => {
+  const use = async (uid: string, limit = 3) => (await db.query<{ ok: boolean }>('select public.ai_use($1, $2) as ok', [uid, limit])).rows[0].ok
+  it('allows a set number of requests a day, then refuses', async () => {
+    expect([await use(ME), await use(ME), await use(ME), await use(ME)]).toEqual([true, true, true, false])
+    expect(await use(YOU)).toBe(true)
+    await db.exec(`update public.ai_uses set at = now() - interval '25 hours' where user_id = '${ME}'`)
+    expect(await use(ME)).toBe(true)
+  })
+  it('has no limit for admins, and is closed to the site', async () => {
+    for (let i = 0; i < 5; i++) expect(await use(ADMIN)).toBe(true)
+    await expect(as(ME, 'select public.ai_use($1, 100)', [ME])).rejects.toThrow()
+    await expect(as(ME, 'select * from public.ai_uses')).rejects.toThrow()
+  })
+})

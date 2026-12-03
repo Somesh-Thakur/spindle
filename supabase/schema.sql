@@ -795,3 +795,32 @@ begin
     $job$);
   end if;
 end $$;
+
+-- ---------- AI playlist maker ----------
+-- One row per AI request (supabase/functions/ai-playlist), for the daily limit.
+-- Only the function touches it; rows older than two days are cleared as it goes.
+create table if not exists public.ai_uses (
+  id bigint generated always as identity primary key,
+  user_id uuid not null references auth.users (id) on delete cascade,
+  at timestamptz not null default now()
+);
+create index if not exists ai_uses_user_at on public.ai_uses (user_id, at);
+alter table public.ai_uses enable row level security; -- no policies: invisible to the site
+revoke all on public.ai_uses from anon, authenticated;
+
+-- Counts one use and says whether it was allowed (admins always are).
+create or replace function public.ai_use(p_user uuid, p_limit int) returns boolean
+language plpgsql security definer set search_path = public as $$
+declare
+  used int;
+begin
+  perform pg_advisory_xact_lock(hashtext('ai_use:' || p_user::text));
+  delete from public.ai_uses where at < now() - interval '2 days';
+  if not exists (select 1 from public.admins where user_id = p_user) then
+    select count(*) into used from public.ai_uses where user_id = p_user and at > now() - interval '1 day';
+    if used >= p_limit then return false; end if;
+  end if;
+  insert into public.ai_uses (user_id) values (p_user);
+  return true;
+end $$;
+revoke execute on function public.ai_use(uuid, int) from public, anon, authenticated;
