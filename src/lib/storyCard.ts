@@ -506,3 +506,6 @@ export async function drawStats(canvas: HTMLCanvasElement, card: StatsCard) {
   })
   brand(ctx, icon, ink, STORY_H - 130)
 }
+
+// Shared with the Wrapped cards (lib/wrappedCards.ts).
+export { alpha, background, brand, circle, drawCover, fillLines, fontsReady, loadBrand, record, roundRect, SANS, shade, wrap }

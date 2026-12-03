@@ -1,5 +1,28 @@
 [
   {
+    "version": "1.9",
+    "date": "2026-12-03",
+    "title": "Spindle Wrapped, remade",
+    "items": [
+      {
+        "emoji": "🎧",
+        "text": "Wrapped now has a soundtrack: previews of your own songs play behind the story, and each slide takes its colours from the song."
+      },
+      {
+        "emoji": "🧩",
+        "text": "New slides: where your year started, your biggest day, month by month, your listening type, your sound and era, a collectible top-artist card, a countdown to your number one, and a quiz to guess it."
+      },
+      {
+        "emoji": "🧾",
+        "text": "Share five different cards: your summary, number one, artist card, listening type, or a listening receipt."
+      },
+      {
+        "emoji": "🎮",
+        "text": "Show what you’re playing on Discord with the tiny Spindle Discord helper (Settings → Get the app)."
+      }
+    ]
+  },
+  {
     "version": "1.8",
     "date": "2026-11-22",
     "title": "Made for you",
