@@ -1771,7 +1771,7 @@
 /* ---------- Make a playlist (AI) ---------- */
 .make-box {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 12px;
   max-width: 1080px;
   padding: 14px 14px 14px 18px;
@@ -1793,7 +1793,6 @@
 }
 .make-box-icon {
   flex: none;
-  margin-top: 9px;
   color: var(--accent);
 }
 .make-box textarea {
@@ -1817,7 +1816,6 @@
 }
 .make-box .btn {
   flex: none;
-  align-self: flex-end;
 }
 .make-ideas {
   display: flex;
