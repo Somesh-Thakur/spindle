@@ -18,6 +18,8 @@ interface FirstReply {
   description: string
   minutes: number | null
   count: number | null
+  /** The era asked for, which later rounds stick to. */
+  years?: { from: number; to: number } | null
   songs: AiSong[]
 }
 
@@ -150,7 +152,7 @@ export async function makePlaylist(prompt: string, country: string, onUpdate: (p
       source: 'youtube' as const,
       kind: 'playlist' as const,
       name: p.name,
-      items: fresh.map((s) => ({ ...s })),
+      items: fresh.map((s) => ({ ...s, loose: true })),
     }
     // Keep the AI's order: collect, then add in order as each finishes.
     const slots: (Track | null | undefined)[] = new Array(fresh.length)
@@ -183,7 +185,8 @@ export async function makePlaylist(prompt: string, country: string, onUpdate: (p
 
   await take(first.songs)
   // Keep asking until it's long enough, the AI runs dry, or the listener stops.
-  const maxRounds = Math.min(14, 2 + Math.ceil(((p.minutes ? (p.minutes * 60) / AVG_SECS : (p.count ?? DEFAULT_COUNT)) * SPARE) / 50))
+  const maxRounds = Math.min(16, 3 + Math.ceil(((p.minutes ? (p.minutes * 60) / AVG_SECS : (p.count ?? DEFAULT_COUNT)) * SPARE) / 50))
+  let dry = 0
   while (!signal.cancelled && !longEnough(p) && p.round < maxRounds) {
     p.round++
     onUpdate({ ...p })
@@ -191,9 +194,11 @@ export async function makePlaylist(prompt: string, country: string, onUpdate: (p
       action: 'more',
       prompt,
       need: stillNeeded(p),
+      years: first.years ?? null,
       have: asked.map((s) => `${s.title} — ${s.artist}`),
     })
-    if ((await take(songs)) < 2) break
+    // Two rounds in a row with almost nothing new: the AI has run dry.
+    if ((await take(songs)) < 2 && ++dry >= 2) break
   }
   p.done = true
   onUpdate({ ...p })

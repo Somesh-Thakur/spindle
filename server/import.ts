@@ -16,6 +16,8 @@ export interface ImportItem {
   itunesId?: string
   /** From a free-text line where "A - B" could be either "Artist - Song" or "Song - Artist". */
   ambiguous?: boolean
+  /** Suggested by the AI playlist maker: match a little more loosely on the artist. */
+  loose?: boolean
 }
 
 export interface ImportResult {

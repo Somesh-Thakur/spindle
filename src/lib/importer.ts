@@ -128,8 +128,15 @@ const fold = (s = '') =>
     .replace(/[^a-z0-9ऀ-ॿ]+/g, ' ')
     .trim()
 
-/** 0–1 confidence that a search hit is the imported song. */
-function confidence(hit: Track, want: ImportItem) {
+/** Other versions of a song: only a match when that version is what was asked for. */
+const VERSION = /\b(remix|mashup|cover|jhankar|lofi|lo fi|slowed|reverb|reprise|karaoke|instrumental|unplugged|8d|nightcore|mix)\b/
+
+/**
+ * 0–1 confidence that a search hit is the imported song. `rank` is its place in
+ * the results; with `loose`, a top result with exactly the right title counts even
+ * when the credited singer differs (AI suggestions often name a different one).
+ */
+function confidence(hit: Track, want: ImportItem, rank = 0, loose = false) {
   const ht = fold(hit.title)
   const wt = fold(want.title)
   if (!wt) return 0
@@ -142,6 +149,10 @@ function confidence(hit: Track, want: ImportItem) {
     .filter(Boolean)
   const ha = fold(hit.artist)
   if (!wanted.length || wanted.some((a) => ha.includes(a))) s += 0.3
+  else if (loose && ht === wt && rank < 3) s += 0.15
+  // Raw titles here: fold() drops the "(Jhankar Beats)" that gives the version away.
+  const version = hit.title.toLowerCase().match(VERSION)?.[1]
+  if (version && !want.title.toLowerCase().includes(version)) s -= 0.5
   if (want.duration && hit.duration) {
     const d = Math.abs(want.duration - hit.duration)
     s += d < 4 ? 0.15 : d < 12 ? 0.08 : d > 40 ? -0.2 : 0
@@ -189,7 +200,7 @@ async function resolveOne(item: ImportItem, cover?: string): Promise<Resolved> {
     // A free-text "A - B" line could be either order; score both readings.
     const readings = item.ambiguous ? [item, { ...item, title: item.artist, artist: item.title }] : [item]
     const best = readings
-      .flatMap((r) => hits.map((h) => ({ h, r, c: confidence(h, r) })))
+      .flatMap((r) => hits.map((h, i) => ({ h, r, c: confidence(h, r, i, item.loose) })))
       .sort((a, b) => b.c - a.c)[0]
     if (best && best.c >= 0.7) return { track: { ...best.h, album: item.album ?? best.h.album }, status: 'matched' }
     if (best?.r !== item && best) Object.assign(item, { title: best.r.title, artist: best.r.artist })

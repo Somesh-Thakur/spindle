@@ -3,9 +3,10 @@
 // song itself and drops any it can't find, so a made-up song never reaches anyone.
 //
 // Several free AI services are tried in order, so one being busy or out of free
-// requests doesn't stop it: Gemini, then Groq, then OpenRouter's free models. Each
-// is used only when its key is set in the function's secrets (GEMINI_API_KEY,
-// GROQ_API_KEY, OPENROUTER_API_KEY); the *_MODEL secrets change the model.
+// requests doesn't stop it: Gemini (Flash, then Flash-Lite), Groq, OpenRouter's free models, then Cloudflare
+// Workers AI. Each is used only when its key is set in the function's secrets
+// (GEMINI_API_KEY, GROQ_API_KEY, OPENROUTER_API_KEY, CLOUDFLARE_API_TOKEN with
+// CLOUDFLARE_ACCOUNT_ID); GEMINI_MODELS and the *_MODEL secrets change the models.
 //
 // Long playlists are made in rounds: the first reply says how long the playlist
 // should be (minutes or songs) and the site asks for more until it's that long.
@@ -26,15 +27,22 @@ interface Provider {
   extra?: Record<string, unknown>
 }
 
+// Gemini knows film and regional music best, so two of its models go first (each
+// has its own free quota): Flash, then Flash-Lite when Flash is busy.
+const GEMINI_MODELS = (Deno.env.get('GEMINI_MODELS') || 'gemini-flash-latest,gemini-flash-lite-latest')
+  .split(',')
+  .map((m) => m.trim())
+  .filter(Boolean)
+
 const providers = (): Provider[] =>
   [
-    {
-      name: 'gemini',
+    ...GEMINI_MODELS.map((model) => ({
+      name: `gemini:${model}`,
       url: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions',
       key: Deno.env.get('GEMINI_API_KEY'),
-      model: Deno.env.get('GEMINI_MODEL') || 'gemini-flash-latest',
+      model,
       extra: { response_format: { type: 'json_object' } },
-    },
+    })),
     {
       name: 'groq',
       url: 'https://api.groq.com/openai/v1/chat/completions',
@@ -51,12 +59,20 @@ const providers = (): Provider[] =>
       key: Deno.env.get('OPENROUTER_API_KEY'),
       model: Deno.env.get('OPENROUTER_MODEL') || 'openrouter/free',
     },
+    {
+      name: 'cloudflare',
+      url: `https://api.cloudflare.com/client/v4/accounts/${Deno.env.get('CLOUDFLARE_ACCOUNT_ID')}/ai/v1/chat/completions`,
+      key: Deno.env.get('CLOUDFLARE_ACCOUNT_ID') ? Deno.env.get('CLOUDFLARE_API_TOKEN') : undefined,
+      model: Deno.env.get('CLOUDFLARE_MODEL') || '@cf/meta/llama-3.3-70b-instruct-fp8-fast',
+    },
   ].filter((p) => p.key)
 
 const SYSTEM = `You are Spindle's playlist maker. You write song lists for a music player.
 Rules:
 - Only real, released songs that you are confident exist. For "artist" list every main singer or artist, comma separated (for film songs, all the singers, e.g. "Arijit Singh, Alka Yagnik").
-- Follow the request closely: language, decades, mood, artists, activity. If the listener names songs, include them even if they don't fit another rule.
+- Follow the request closely: language, decades, mood, artists, activity.
+- If the listener names example songs, include them, but treat them only as examples of the feel: every other song must still match the decades and language they asked for.
+- Give each song its original release year.
 - Mix well-known songs with a few deeper cuts. No duplicates, no remixes or covers unless asked.
 - Order them so the playlist flows (for a trip or workout, think about energy over time).
 - If the request is not about music, or asks for anything hateful or sexual involving minors, reply {"error":"not a playlist request"}.
@@ -65,19 +81,38 @@ Rules:
 const firstAsk = (prompt: string, taste: string[]) => `Request: ${prompt}
 ${taste.length ? `The listener's favourite artists, only to guide taste where the request leaves room: ${taste.join(', ')}\n` : ''}
 Decide how long the playlist should be. If the request gives a play time, set "minutes" to it. If it gives a number of songs, set "count". Otherwise choose a sensible "count" (usually 25 to 40).
-Reply as {"name": short catchy playlist name, "description": one sentence, "minutes": number or null, "count": number or null, "songs": [{"title": "...", "artist": "..."}]}.
+If the request names an era (e.g. "80s and 90s"), set "years" to its first and last year, else null.
+Reply as {"name": short catchy playlist name, "description": one sentence, "minutes": number or null, "count": number or null, "years": {"from": number, "to": number} or null, "songs": [{"title": "...", "artist": "...", "year": number}]}.
 Give at most ${PER_ROUND} songs in this reply; for a long playlist you'll be asked for more.`
 
-const moreAsk = (prompt: string, have: string[], need: number) => `Request: ${prompt}
+const moreAsk = (prompt: string, have: string[], need: number, years: Years | null) => `Request: ${prompt}
 The playlist already has these songs (do not repeat any):
 ${have.join('\n')}
-Give ${need} more songs that fit the same request, continuing the flow.
-Reply as {"songs": [{"title": "...", "artist": "..."}]}.`
+Give ${need} more songs that fit the same request, continuing the flow.${years ? ` Every new song must be released between ${years.from} and ${years.to}.` : ''}
+Reply as {"songs": [{"title": "...", "artist": "...", "year": number}]}.`
 
 interface Song {
   title: string
   artist: string
 }
+
+interface Years {
+  from: number
+  to: number
+}
+
+function yearsOf(v: unknown): Years | null {
+  const y = v as { from?: unknown; to?: unknown } | null
+  const from = Number(y?.from)
+  const to = Number(y?.to)
+  return from >= 1900 && to >= from && to <= 2100 ? { from, to } : null
+}
+
+const fold = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim()
 
 /** The JSON object in a reply, even with text or code fences around it. */
 function parse(text: string): Record<string, unknown> | null {
@@ -93,9 +128,20 @@ function parse(text: string): Record<string, unknown> | null {
 
 const clip = (v: unknown, n: number) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, n) : '')
 
-function songsOf(v: unknown): Song[] {
+/**
+ * The songs in a reply. With an era, songs from outside it are dropped (a year
+ * either side is allowed), except ones the listener named themselves.
+ */
+function songsOf(v: unknown, years: Years | null, prompt: string): Song[] {
   if (!Array.isArray(v)) return []
+  const asked = fold(prompt)
   return v
+    .filter((s) => {
+      const year = Number(s?.year)
+      if (!years || !year) return true
+      if (year >= years.from - 1 && year <= years.to + 1) return true
+      return typeof s?.title === 'string' && asked.includes(fold(s.title))
+    })
     .map((s) => ({ title: clip(s?.title, 120), artist: clip(s?.artist, 120) }))
     .filter((s) => s.title && s.artist)
     .slice(0, PER_ROUND + 10)
@@ -103,7 +149,18 @@ function songsOf(v: unknown): Song[] {
 
 const num = (v: unknown, max: number) => (typeof v === 'number' && v > 0 ? Math.min(Math.round(v), max) : null)
 
+/** Ask once more after a moment when the service is only briefly overloaded. */
 async function ask(p: Provider, user: string): Promise<Record<string, unknown>> {
+  try {
+    return await askOnce(p, user)
+  } catch (e) {
+    if (!/ 503:/.test(String((e as Error).message))) throw e
+    await new Promise((r) => setTimeout(r, 1500))
+    return await askOnce(p, user)
+  }
+}
+
+async function askOnce(p: Provider, user: string): Promise<Record<string, unknown>> {
   const res = await fetch(p.url, {
     method: 'POST',
     signal: AbortSignal.timeout(TIMEOUT_MS),
@@ -177,7 +234,7 @@ Deno.serve(async (req) => {
       .filter(Boolean)
       .slice(0, 400)
     const need = Math.max(5, Math.min(PER_ROUND, Number(body.need) || 20))
-    message = moreAsk(prompt, have, need)
+    message = moreAsk(prompt, have, need, yearsOf(body.years))
   } else {
     const taste = (Array.isArray(body.taste) ? body.taste : [])
       .map((s) => clip(s, 60))
@@ -198,8 +255,10 @@ Deno.serve(async (req) => {
           },
           422,
         )
-      const songs = songsOf(out.songs)
+      const years = more ? yearsOf(body.years) : yearsOf(out.years)
+      const songs = songsOf(out.songs, years, prompt)
       if (!songs.length) throw new Error(`${p.name}: no songs`)
+      if (failures.length) console.warn('ai-playlist: fell back to', p.name, failures)
       return json(req, {
         by: p.name,
         songs,
@@ -210,6 +269,7 @@ Deno.serve(async (req) => {
               description: clip(out.description, 200),
               minutes: num(out.minutes, 1200),
               count: num(out.count, 500),
+              years,
             }),
       })
     } catch (e) {

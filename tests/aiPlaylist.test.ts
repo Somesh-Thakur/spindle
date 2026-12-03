@@ -57,7 +57,7 @@ describe('AI playlist maker', () => {
     invoke.mockResolvedValue({ data: { by: 'gemini', songs: songs(0, 50) } }) // only repeats
     const p = await makePlaylist('lots', 'IN', () => {}, { cancelled: false })
     expect(p.tracks.length).toBe(50)
-    expect(invoke.mock.calls.length).toBe(2)
+    expect(invoke.mock.calls.length).toBe(3)
   })
 
   it('passes on the server’s message when it refuses', async () => {
