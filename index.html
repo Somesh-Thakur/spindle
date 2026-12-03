@@ -34,11 +34,22 @@
     <!-- The landing page is public and may be listed in search. (The Vercel copy and share
          links send their own noindex header, see vercel.json, so only this address is listed.) -->
     <meta name="robots" content="index, follow" />
+    <!-- Tells Google the site's name, so a search for "Spindle" or "Spindle music" shows it as Spindle. -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        "name": "Spindle",
+        "alternateName": ["Spindle Music", "Spindle music player", "Spindle by Somesh Thakur"],
+        "url": "https://spindle.someshthakur.tech/"
+      }
+    </script>
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
         "@type": "WebApplication",
         "name": "Spindle",
+        "alternateName": "Spindle Music",
         "url": "https://spindle.someshthakur.tech/",
         "applicationCategory": "MultimediaApplication",
         "operatingSystem": "Web, Android, iOS, Windows",
@@ -54,8 +65,16 @@
   <body>
     <div id="root"></div>
     <noscript>
-      <h1>Spindle: a music player with synced lyrics and karaoke</h1>
-      <p>Full songs, synced lyrics and karaoke, daily mixes, and one library on your phone, PC and tablet. Made by Somesh Thakur. Turn on JavaScript to use Spindle.</p>
+      <h1>Spindle: a free music player with synced lyrics and karaoke</h1>
+      <p>Spindle (Spindle Music) plays full songs with lyrics that follow along, and turns any song into karaoke. Made by Somesh Thakur.</p>
+      <ul>
+        <li>Stage: lyrics play out full screen like a lyric video, on a second screen too.</li>
+        <li>Synced lyrics and karaoke, with Hindi and Punjabi in Latin letters.</li>
+        <li>Make a playlist with AI: describe it in your own words, any mood or length.</li>
+        <li>Spindle Wrapped: your listening as a story.</li>
+        <li>Daily mixes, a record player view, and one library on your phone, PC and tablet.</li>
+      </ul>
+      <p>Turn on JavaScript to use Spindle.</p>
     </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>

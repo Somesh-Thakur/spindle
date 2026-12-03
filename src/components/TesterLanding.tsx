@@ -26,6 +26,8 @@ import { SignInPanel } from './SignIn'
 const FEATURES = [
   { title: 'Full songs, found for you', text: 'Search any song and Spindle finds the full track to play, start to finish.', shot: 'phone-search' },
   { title: 'Lyrics that keep up', text: 'Synced lyrics that follow the song line by line, so you never lose your place.', shot: 'phone-lyrics' },
+  { title: 'Stage: your own lyric video', text: 'Lyrics play out full screen like a hand-made lyric video: fast songs slam, slow ones drift. Pop it out to a second screen and let it run.', shot: 'phone-stage' },
+  { title: 'Describe it, AI builds it', text: 'Type a mood, a trip or a decade, like a 4 hour road trip with 90s Bollywood, and Spindle makes the playlist, as long as you asked.', shot: 'phone-make' },
   { title: 'Karaoke, vocals off', text: 'Turn the singer down and the words up, then sing over the music. Hindi and Punjabi lyrics can switch to Latin letters.', shot: 'phone-karaoke' },
   { title: 'Made for you', text: 'Your Repeat, mixes of your favourite artists, Discover and Throwback, rebuilt every day from what you play.', shot: 'phone-home' },
   { title: 'Every screen, one library', text: 'Likes, playlists and history follow you between phone, PC and tablet, and your phone can be the remote for another screen.', shot: 'phone-player' },
