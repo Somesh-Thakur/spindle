@@ -10,6 +10,7 @@ import { KineticTitle } from '../components/Kinetic'
 import { toast } from '../components/Toast'
 import { cacheSize, clearCache } from '../lib/cache'
 import { HELPER_DOWNLOAD, setDiscordStatus, useDiscordHelper } from '../lib/discordHelper'
+import { setSharing, useFriends } from '../lib/friends'
 import { countingOff, setCounting } from '../lib/insights'
 import { useHistory } from '../lib/history'
 import { DISCORD_INVITE, feedbackHref, useIsAdmin } from '../lib/feedback'
@@ -325,6 +326,8 @@ function AppSection() {
   const canInstall = useInstall((s) => !!s.prompt)
   const discord = useDiscordHelper()
   const phone = platform !== 'other'
+  const account = useAccount((s) => s.status)
+  const friendsSharing = useFriends((s) => s.sharing)
   const discordSub =
     discord.state === 'connected'
       ? 'Connected: your Discord status shows what you’re playing.'
@@ -359,6 +362,11 @@ function AppSection() {
           ) : (
             <span className="set-hint">{installed ? 'Installed' : 'Install icon in the address bar'}</span>
           )}
+        </Row>
+      )}
+      {account === 'in' && friendsSharing !== null && (
+        <Row title="Show friends what you’re playing" sub="Only friends you’ve added can see it. Off clears it right away.">
+          <Switch on={friendsSharing} onChange={(v) => setSharing(v).catch((e) => toast(e.message))} label="Show friends what you’re playing" />
         </Row>
       )}
       {!phone && (

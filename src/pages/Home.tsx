@@ -1,5 +1,5 @@
 import { useHistory } from '../lib/history'
-import { Play, Search } from 'lucide-react'
+import { Play, Search, Users } from 'lucide-react'
 import { useEffect } from 'react'
 import { MakeTile, MixTile, WrappedTile } from '../components/MixTile'
 import { ensureMixes, useMixes } from '../lib/mixes'
@@ -49,7 +49,12 @@ export function Home() {
         <header className="ph-hello">
           <div className="ph-hello-top">
             <h1>{greeting()}</h1>
-            <DevlogBell />
+            <span className="ph-hello-icons">
+              <Link to="/friends" className="devlog-bell" aria-label="Friends">
+                <Users size={19} />
+              </Link>
+              <DevlogBell />
+            </span>
           </div>
           <Link to="/search" className="ph-search">
             <Search size={18} /> Songs, artists, albums

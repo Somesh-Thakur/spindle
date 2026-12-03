@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion'
-import { Clock3, Compass, Download, Heart, Home, Library, Plus, Radio, Search, Settings, Sparkles, UserRound, WandSparkles } from 'lucide-react'
+import { Clock3, Compass, Download, Heart, Home, Library, Plus, Radio, Search, Settings, Sparkles, UserRound, Users, WandSparkles } from 'lucide-react'
 import { useEffect } from 'react'
 import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { displayName, useAccount } from '../lib/sync'
@@ -13,6 +13,7 @@ const MAIN = [
   { to: '/', label: 'Home', icon: Home },
   { to: '/browse', label: 'Browse', icon: Compass },
   { to: '/full', label: 'Radio', icon: Radio },
+  { to: '/friends', label: 'Friends', icon: Users },
 ]
 const LIBRARY = [
   { to: '/library', label: 'Your Library', icon: Library },

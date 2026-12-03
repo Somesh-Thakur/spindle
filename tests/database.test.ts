@@ -307,3 +307,75 @@ describe('AI playlist limit', () => {
     await expect(as(ME, 'select * from public.ai_uses')).rejects.toThrow()
   })
 })
+
+describe('friends', () => {
+  const THEM = '44444444-4444-4444-4444-444444444444'
+  const one = async <T>(uid: string | null, q: string, params: unknown[] = []) => (await as<T>(uid, q, params))[0]
+  const invite = async (uid: string) => (await one<{ c: string }>(uid, 'select public.friend_invite() c')).c
+  const accept = (uid: string, code: string) => as(uid, 'select public.friend_accept($1)', [code])
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const peek = async (uid: string | null, code: string): Promise<any> => (await one<{ p: unknown }>(uid, 'select public.friend_peek($1) p', [code])).p
+  const friends = (uid: string) => as<{ user_id: string; name: string; track: unknown; playing: boolean }>(uid, 'select * from public.my_friends()')
+
+  beforeAll(async () => {
+    await db.exec(`insert into auth.users values ('${THEM}', 'them@example.com')`)
+    await as(ME, `select public.set_profile('Me')`)
+    await as(YOU, `select public.set_profile('  You  ')`)
+  })
+
+  it('adds a friend with an invite that works once', async () => {
+    const code = await invite(ME)
+    expect(await invite(ME)).toBe(code) // the same open invite until it's used
+    expect(await peek(null, code)).toEqual({ name: 'Me', status: 'ok' })
+    expect((await peek(ME, code)).status).toBe('self')
+    await accept(YOU, code)
+    expect((await friends(ME)).map((f) => f.name)).toEqual(['You'])
+    expect((await friends(YOU)).map((f) => f.name)).toEqual(['Me'])
+    expect((await peek(YOU, code)).status).toBe('friends')
+    await expect(accept(THEM, code)).rejects.toThrow(/used/)
+    expect(await invite(ME)).not.toBe(code)
+  })
+
+  it('refuses your own invite and run-out invites', async () => {
+    const code = await invite(THEM)
+    await expect(accept(THEM, code)).rejects.toThrow(/own invite/)
+    await db.exec(`update public.friend_invites set expires_at = now() - interval '1 minute' where code = '${code}'`)
+    await expect(accept(ME, code)).rejects.toThrow(/run out/)
+  })
+
+  it('shares what you play only with friends, and only when turned on', async () => {
+    const song = JSON.stringify({ id: 't1', title: 'Song' })
+    await as(YOU, `insert into public.now_playing (track, playing) values ($1, true)`, [song])
+    expect((await friends(ME))[0]).toMatchObject({ track: null, playing: false })
+    await as(YOU, `update public.now_playing set sharing = true`)
+    expect((await friends(ME))[0]).toMatchObject({ track: { title: 'Song' }, playing: true })
+    // Nobody reads the table directly, friends or not.
+    expect(await as(ME, 'select * from public.now_playing')).toHaveLength(0)
+    expect(await as(THEM, 'select * from public.my_friends()')).toHaveLength(0)
+    await expect(as(ME, `update public.now_playing set track = null where user_id = '${YOU}'`)).resolves.toBeDefined()
+    expect((await friends(ME))[0].track).not.toBeNull()
+  })
+
+  it('keeps names private from strangers and emails from everyone', async () => {
+    await expect(as(THEM, 'select * from public.profiles')).rejects.toThrow()
+    await expect(as(THEM, 'select * from public.friendships')).rejects.toThrow()
+    expect(JSON.stringify(await friends(ME))).not.toContain('@')
+  })
+
+  it('blocking ends the friendship and stops new invites', async () => {
+    await as(YOU, `select public.block_user('${ME}')`)
+    expect(await friends(ME)).toHaveLength(0)
+    const code = await invite(ME)
+    expect((await peek(YOU, code)).status).toBe('blocked')
+    await expect(accept(YOU, code)).rejects.toThrow(/can’t add/)
+    expect(await as(YOU, 'select * from public.my_blocks()')).toEqual([{ user_id: ME, name: 'Me' }])
+    await as(YOU, `select public.unblock_user('${ME}')`)
+    await accept(YOU, code)
+    expect(await friends(ME)).toHaveLength(1)
+  })
+
+  it('is closed to visitors', async () => {
+    await expect(as(null, 'select public.friend_invite()')).rejects.toThrow()
+    await expect(as(null, 'select * from public.my_friends()')).rejects.toThrow()
+  })
+})

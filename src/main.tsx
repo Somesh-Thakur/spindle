@@ -23,6 +23,7 @@ import { startPrefetch } from './lib/prefetch'
 import { startInsights } from './lib/insights'
 import { startHistory } from './lib/history'
 import './lib/sync'
+import './lib/friends'
 import { usePlayer } from './store/player'
 // Fonts are bundled with the app (no requests to Google Fonts).
 import '@fontsource-variable/anybody/standard.css'
@@ -45,6 +46,7 @@ import './styles/v9.css'
 import './styles/v10.css'
 import './styles/phone.css'
 import './styles/landing.css'
+import './styles/friends.css'
 import { at } from './lib/site'
 
 // Offline start-up and fast repeat visits (public/sw.js). Not in development, where it would cache stale code.

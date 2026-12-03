@@ -4,6 +4,16 @@ Every update to [Spindle](https://spindle.someshthakur.tech/), what went wrong a
 
 <!-- Written by `npm run devlog` from src/lib/devlog.json. Edit that file, not this one. -->
 
+## Friends
+
+*3 December 2026 · ✨ Feature*
+
+Add friends with an invite link or QR code, and see what they are playing. Tap a friend’s song to play it yourself.
+
+**What went wrong:** Listening on Spindle was always alone. There was no way to see what the people you know are into, or to pass a song along without copying a link.
+
+**How it was fixed:** A new Friends page (sidebar, or the people icon on the phone home screen). Each invite link works once and runs out after 3 days. Showing what you play is off until you turn it on, only friends you added can see it, and turning it off clears it straight away. You can remove or block a friend at any time, and blocked people cannot add you again. Friends see the name on your account, never your email.
+
 ## Saved AI playlists vanishing, and 4 hour playlists coming out short
 
 *3 December 2026 · 🐛 Fix*

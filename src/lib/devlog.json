@@ -1,5 +1,14 @@
 [
   {
+    "id": "2026-12-03-friends",
+    "date": "2026-12-03",
+    "tag": "feature",
+    "title": "Friends",
+    "summary": "Add friends with an invite link or QR code, and see what they are playing. Tap a friend’s song to play it yourself.",
+    "problem": "Listening on Spindle was always alone. There was no way to see what the people you know are into, or to pass a song along without copying a link.",
+    "fix": "A new Friends page (sidebar, or the people icon on the phone home screen). Each invite link works once and runs out after 3 days. Showing what you play is off until you turn it on, only friends you added can see it, and turning it off clears it straight away. You can remove or block a friend at any time, and blocked people cannot add you again. Friends see the name on your account, never your email."
+  },
+  {
     "id": "2026-12-03-saved-playlists",
     "date": "2026-12-03",
     "tag": "fix",

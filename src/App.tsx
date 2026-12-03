@@ -51,6 +51,8 @@ import {
   Search,
   SettingsPage,
   SharedPage,
+  FriendsPage,
+  FriendInvitePage,
   ShareSheet,
   StatsPage,
   WrappedPage,
@@ -58,6 +60,7 @@ import {
 } from './lazy'
 import { ScrollRoot } from './lib/scroll'
 import { codeFromPath, rememberShare, takeRememberedShare } from './lib/share'
+import { takePendingInvite } from './lib/friends'
 import { useAccount } from './lib/sync'
 import { useCurrent, usePlayer } from './store/player'
 
@@ -127,6 +130,9 @@ function Shell() {
   // Arrived from a share link, or signed in from one: open what was shared.
   const nav = useNavigate()
   useEffect(() => {
+    // An invite to be friends, opened before signing in.
+    const invite = takePendingInvite()
+    if (invite && !location.hash.startsWith('#/friend/')) return nav(`/friend/${invite}`, { replace: true })
     const code = takeRememberedShare() ?? codeFromPath()
     if (!code) return
     history.replaceState(null, '', '/' + location.hash)
@@ -174,6 +180,8 @@ function Shell() {
               <Route path="/make" element={<MakePlaylistPage />} />
               <Route path="/devlog" element={<DevlogPage />} />
               <Route path="/shared/:code" element={<SharedPage />} />
+              <Route path="/friends" element={<FriendsPage />} />
+              <Route path="/friend/:code" element={<FriendInvitePage />} />
               <Route path="/settings" element={<SettingsPage />} />
               <Route path="/account" element={<SettingsPage />} />
               <Route path="/liked" element={<LikedPage />} />

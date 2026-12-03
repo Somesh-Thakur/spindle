@@ -824,3 +824,201 @@ begin
   return true;
 end $$;
 revoke execute on function public.ai_use(uuid, int) from public, anon, authenticated;
+
+-- ---------- Friends ----------
+-- Friends add each other with a one-time invite link (or its QR code). Names come
+-- from profiles, which only these functions read, so no one sees anyone's email.
+-- What a friend is playing is shared only if they turn it on (now_playing.sharing).
+create table if not exists public.profiles (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  name text not null default '' check (length(name) <= 60),
+  updated_at timestamptz not null default now()
+);
+alter table public.profiles enable row level security; -- no policies: read through the functions below
+revoke all on public.profiles from anon, authenticated;
+
+create table if not exists public.friendships (
+  a uuid not null references auth.users (id) on delete cascade,
+  b uuid not null references auth.users (id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (a, b),
+  check (a < b)
+);
+create index if not exists friendships_b on public.friendships (b);
+alter table public.friendships enable row level security;
+revoke all on public.friendships from anon, authenticated;
+
+create table if not exists public.blocks (
+  blocker uuid not null references auth.users (id) on delete cascade,
+  blocked uuid not null references auth.users (id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (blocker, blocked)
+);
+alter table public.blocks enable row level security;
+revoke all on public.blocks from anon, authenticated;
+
+-- Invite codes work once and run out after three days.
+create table if not exists public.friend_invites (
+  code text primary key,
+  owner uuid not null references auth.users (id) on delete cascade,
+  created_at timestamptz not null default now(),
+  expires_at timestamptz not null default now() + interval '3 days',
+  used_by uuid references auth.users (id) on delete set null,
+  used_at timestamptz
+);
+create index if not exists friend_invites_owner on public.friend_invites (owner, created_at);
+alter table public.friend_invites enable row level security;
+revoke all on public.friend_invites from anon, authenticated;
+
+-- The listener's own row: written by their app, read by friends through my_friends().
+create table if not exists public.now_playing (
+  user_id uuid primary key default auth.uid() references auth.users (id) on delete cascade,
+  sharing boolean not null default false,
+  track jsonb check (track is null or (jsonb_typeof(track) = 'object' and length(track::text) <= 2000)),
+  playing boolean not null default false,
+  updated_at timestamptz not null default now()
+);
+alter table public.now_playing enable row level security;
+revoke all on public.now_playing from anon, authenticated;
+grant select, insert, update on public.now_playing to authenticated;
+drop policy if exists "now playing: own row" on public.now_playing;
+create policy "now playing: own row" on public.now_playing for all
+  using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+create or replace function public.are_friends(x uuid, y uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.friendships where a = least(x, y) and b = greatest(x, y))
+$$;
+create or replace function public.blocked_between(x uuid, y uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.blocks where (blocker = x and blocked = y) or (blocker = y and blocked = x))
+$$;
+revoke execute on function public.are_friends(uuid, uuid) from public, anon, authenticated;
+revoke execute on function public.blocked_between(uuid, uuid) from public, anon, authenticated;
+
+-- The name friends see. The app sets it on sign-in and when it changes.
+create or replace function public.set_profile(p_name text) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if auth.uid() is null then raise exception 'not signed in'; end if;
+  insert into public.profiles (user_id, name) values (auth.uid(), left(trim(coalesce(p_name, '')), 60))
+  on conflict (user_id) do update set name = excluded.name, updated_at = now();
+end $$;
+
+-- An unused invite code of the listener's, made fresh when needed (20 a day at most).
+create or replace function public.friend_invite() returns text
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_code text;
+begin
+  if auth.uid() is null then raise exception 'not signed in'; end if;
+  select code into v_code from public.friend_invites
+  where owner = auth.uid() and used_by is null and expires_at > now() + interval '1 day'
+  order by created_at desc limit 1;
+  if v_code is not null then return v_code; end if;
+  if (select count(*) from public.friend_invites where owner = auth.uid() and created_at > now() - interval '1 day') >= 20 then
+    raise exception 'Too many invites today. Try again tomorrow.';
+  end if;
+  delete from public.friend_invites where owner = auth.uid() and expires_at < now() - interval '30 days';
+  v_code := substr(replace(gen_random_uuid()::text, '-', ''), 1, 12);
+  insert into public.friend_invites (code, owner) values (v_code, auth.uid());
+  return v_code;
+end $$;
+
+-- Who sent an invite, and whether it can still be used. Visitors may look too, so
+-- the invite page can say who it's from before they sign in.
+create or replace function public.friend_peek(p_code text) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare
+  inv public.friend_invites;
+  v_name text;
+begin
+  select * into inv from public.friend_invites where code = p_code;
+  if not found then return jsonb_build_object('status', 'missing'); end if;
+  select name into v_name from public.profiles where user_id = inv.owner;
+  return jsonb_build_object(
+    'name', coalesce(nullif(v_name, ''), 'A Spindle listener'),
+    'status', case
+      when auth.uid() = inv.owner then 'self'
+      when auth.uid() is not null and public.are_friends(auth.uid(), inv.owner) then 'friends'
+      when inv.used_by is not null then 'used'
+      when inv.expires_at < now() then 'expired'
+      when auth.uid() is not null and public.blocked_between(auth.uid(), inv.owner) then 'blocked'
+      else 'ok' end);
+end $$;
+
+-- Use an invite: the two listeners become friends.
+create or replace function public.friend_accept(p_code text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare
+  inv public.friend_invites;
+  me uuid := auth.uid();
+begin
+  if me is null then raise exception 'not signed in'; end if;
+  select * into inv from public.friend_invites where code = p_code for update;
+  if not found then raise exception 'This invite link isn’t right. Ask for a new one.'; end if;
+  if inv.owner = me then raise exception 'That’s your own invite. Send it to a friend.'; end if;
+  if public.are_friends(me, inv.owner) then
+    return jsonb_build_object('user_id', inv.owner);
+  end if;
+  if inv.used_by is not null then raise exception 'This invite has been used. Ask for a new one.'; end if;
+  if inv.expires_at < now() then raise exception 'This invite has run out. Ask for a new one.'; end if;
+  if public.blocked_between(me, inv.owner) then raise exception 'You can’t add this person.'; end if;
+  if (select count(*) from public.friendships where a = me or b = me) >= 500 then
+    raise exception 'You’ve reached 500 friends.';
+  end if;
+  update public.friend_invites set used_by = me, used_at = now() where code = p_code;
+  insert into public.friendships (a, b) values (least(me, inv.owner), greatest(me, inv.owner)) on conflict do nothing;
+  return jsonb_build_object('user_id', inv.owner);
+end $$;
+
+create or replace function public.unfriend(p_user uuid) returns void
+language sql security definer set search_path = '' as $$
+  delete from public.friendships where a = least(auth.uid(), p_user) and b = greatest(auth.uid(), p_user)
+$$;
+
+-- Blocking also ends the friendship; a blocked person can't use an invite either way.
+create or replace function public.block_user(p_user uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if auth.uid() is null then raise exception 'not signed in'; end if;
+  if p_user = auth.uid() then return; end if;
+  insert into public.blocks (blocker, blocked) values (auth.uid(), p_user) on conflict do nothing;
+  delete from public.friendships where a = least(auth.uid(), p_user) and b = greatest(auth.uid(), p_user);
+end $$;
+
+create or replace function public.unblock_user(p_user uuid) returns void
+language sql security definer set search_path = '' as $$
+  delete from public.blocks where blocker = auth.uid() and blocked = p_user
+$$;
+
+-- The listener's friends, with what each is playing if they share it.
+create or replace function public.my_friends()
+returns table (user_id uuid, name text, since timestamptz, track jsonb, playing boolean, at timestamptz)
+language sql stable security definer set search_path = '' as $$
+  select f.id, coalesce(nullif(p.name, ''), 'A Spindle listener'), f.created_at,
+    case when n.sharing then n.track end, coalesce(n.sharing and n.playing, false), case when n.sharing then n.updated_at end
+  from (
+    select case when a = auth.uid() then b else a end as id, created_at
+    from public.friendships where a = auth.uid() or b = auth.uid()
+  ) f
+  left join public.profiles p on p.user_id = f.id
+  left join public.now_playing n on n.user_id = f.id
+  order by n.sharing and n.playing desc nulls last, n.updated_at desc nulls last, f.created_at desc
+$$;
+
+create or replace function public.my_blocks() returns table (user_id uuid, name text)
+language sql stable security definer set search_path = '' as $$
+  select b.blocked, coalesce(nullif(p.name, ''), 'A Spindle listener')
+  from public.blocks b left join public.profiles p on p.user_id = b.blocked
+  where b.blocker = auth.uid() order by b.created_at desc
+$$;
+
+revoke execute on function public.set_profile(text), public.friend_invite(), public.friend_accept(text),
+  public.unfriend(uuid), public.block_user(uuid), public.unblock_user(uuid), public.my_friends(), public.my_blocks()
+  from public, anon;
+grant execute on function public.set_profile(text), public.friend_invite(), public.friend_accept(text),
+  public.unfriend(uuid), public.block_user(uuid), public.unblock_user(uuid), public.my_friends(), public.my_blocks()
+  to authenticated;
+revoke execute on function public.friend_peek(text) from public;
+grant execute on function public.friend_peek(text) to anon, authenticated;
