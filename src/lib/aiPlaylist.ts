@@ -98,7 +98,29 @@ export interface Progress {
   done: boolean
 }
 
-export const playSeconds = (tracks: Track[]) => tracks.reduce((s, t) => s + (t.duration || AVG_SECS), 0)
+/**
+ * The length written in the request itself ("4 hour road trip", "90 minutes",
+ * "2.5 hrs", "50 songs"), as a backstop for when the AI leaves it out.
+ */
+export function lengthFromPrompt(prompt: string): { minutes: number | null; count: number | null } {
+  const s = prompt.toLowerCase().replace(/(\d),(\d)/g, '$1.$2')
+  const words: Record<string, number> = { an: 1, a: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, half: 0.5 }
+  const n = '(\\d+(?:\\.\\d+)?|an?|one|two|three|four|five|six|seven|eight|nine|ten|half)'
+  const val = (x: string) => words[x] ?? parseFloat(x)
+  let minutes = 0
+  const h = s.match(new RegExp(`\\b${n}[\\s-]*(?:hours?|hrs?|h)\\b`))
+  if (h) minutes += val(h[1]) * 60
+  const m = s.match(new RegExp(`\\b${n}[\\s-]*(?:minutes?|mins?|m)\\b`))
+  if (m) minutes += val(m[1])
+  if (/\bhalf (?:an )?hour\b/.test(s)) minutes = Math.max(minutes, 30)
+  const c = s.match(/\b(\d+)\s*(?:songs?|tracks?|tunes)\b/)
+  return {
+    minutes: minutes >= 5 ? Math.min(1200, Math.round(minutes)) : null,
+    count: c ? Math.min(MAX_SONGS, parseInt(c[1], 10)) : null,
+  }
+}
+
+export const playSeconds =(tracks: Track[]) => tracks.reduce((s, t) => s + (t.duration || AVG_SECS), 0)
 
 /** Whether the playlist is as long as asked. */
 export function longEnough(p: Pick<Progress, 'minutes' | 'count' | 'tracks'>) {
@@ -123,11 +145,14 @@ export function stillNeeded(p: Pick<Progress, 'minutes' | 'count' | 'tracks'>) {
  */
 export async function makePlaylist(prompt: string, country: string, onUpdate: (p: Progress) => void, signal: { cancelled: boolean }): Promise<Progress> {
   const first = await call<FirstReply>({ prompt, taste: tasteArtists() })
+  // What the listener wrote wins over the AI's guess: "4 hours" means 4 hours.
+  const said = lengthFromPrompt(prompt)
+  const minutes = said.minutes ?? (said.count ? null : first.minutes)
   const p: Progress = {
     name: first.name,
     description: first.description,
-    minutes: first.minutes,
-    count: first.minutes ? null : first.count,
+    minutes,
+    count: minutes ? null : (said.count ?? first.count),
     tracks: [],
     pending: [],
     missed: 0,

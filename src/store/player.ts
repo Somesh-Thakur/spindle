@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { persist, type PersistStorage } from 'zustand/middleware'
 import { defaultCountry } from '../api/itunes'
+import { safeJSONStorage, storeSafely } from '../lib/cache'
 import type { Mode } from '../lib/engine'
 import type { Artist, Followed, Track } from '../lib/types'
 
@@ -142,11 +143,8 @@ function deferredStorage<T>(): PersistStorage<T> | undefined {
     clearTimeout(timer)
     timer = undefined
     for (const [name, value] of pending) {
-      try {
-        localStorage.setItem(name, JSON.stringify(value))
-      } catch {
-        /* storage full: kept in memory, saved next time */
-      }
+      // Storage full even after clearing cached lookups: kept in memory, saved next time.
+      storeSafely(name, JSON.stringify(value))
     }
     pending.clear()
   }
@@ -362,8 +360,8 @@ export const usePlayer = create<PlayerState>()(
     }),
     {
       name: 'aura:player',
-      // Only set on the tablet: an undefined storage here would turn saving off everywhere else.
-      ...(deferred ? { storage: deferred } : {}),
+      // Batched on the tablet; elsewhere saved straight away, making room if storage is full.
+      storage: deferred ?? safeJSONStorage<Partial<PlayerState>>(),
       partialize: (s) => ({
         volume: s.volume,
         shuffle: s.shuffle,

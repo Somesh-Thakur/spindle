@@ -15,7 +15,7 @@ vi.mock('../src/lib/importer', () => ({
   },
 }))
 
-const { makePlaylist, longEnough, stillNeeded } = await import('../src/lib/aiPlaylist')
+const { makePlaylist, longEnough, stillNeeded, lengthFromPrompt } = await import('../src/lib/aiPlaylist')
 
 const songs = (from: number, n: number, prefix = 'Song') => Array.from({ length: n }, (_, i) => ({ title: `${prefix} ${from + i}`, artist: 'Kishore Kumar' }))
 
@@ -70,5 +70,31 @@ describe('AI playlist maker', () => {
     expect(stillNeeded({ minutes: 240, count: null, tracks: t(0) })).toBe(60)
     expect(stillNeeded({ minutes: 240, count: null, tracks: t(40) })).toBe(10)
     expect(stillNeeded({ minutes: null, count: 40, tracks: t(38) })).toBe(5)
+  })
+
+  it('reads the length from the request when the AI leaves it out', async () => {
+    let next = 0
+    invoke.mockImplementation(async (_fn: string, { body }: { body: { action?: string; need?: number } }) => {
+      if (!body.action) {
+        next = 8
+        return { data: { by: 'gemini', name: 'Road Trip', description: 'x', minutes: null, count: 8, songs: songs(0, 8) } }
+      }
+      const out = songs(next, body.need!)
+      next += body.need!
+      return { data: { by: 'gemini', songs: out } }
+    })
+    const p = await makePlaylist('4 hour road trip, 80s and 90s Bollywood', 'IN', () => {}, { cancelled: false })
+    expect(p.minutes).toBe(240)
+    expect(p.tracks.length).toBe(48)
+  })
+
+  it('understands the ways people write a length', () => {
+    expect(lengthFromPrompt('4 hour road trip, 80s and 90s Bollywood')).toEqual({ minutes: 240, count: null })
+    expect(lengthFromPrompt('two hours of focus')).toEqual({ minutes: 120, count: null })
+    expect(lengthFromPrompt('1.5 hrs gym')).toEqual({ minutes: 90, count: null })
+    expect(lengthFromPrompt('an hour and 30 minutes')).toEqual({ minutes: 90, count: null })
+    expect(lengthFromPrompt('45 min run')).toEqual({ minutes: 45, count: null })
+    expect(lengthFromPrompt('Wedding sangeet dance floor, 50 songs')).toEqual({ minutes: null, count: 50 })
+    expect(lengthFromPrompt('rainy evening, 80s and 90s, top 10 hits')).toEqual({ minutes: null, count: null })
   })
 })

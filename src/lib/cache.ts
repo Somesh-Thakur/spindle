@@ -66,5 +66,41 @@ export function cacheSize() {
 
 export const clearCache = pruneCache
 
+/**
+ * Save something that must not be lost (the library, history, sync bookkeeping).
+ * If storage is full, make room by dropping cached lookups, which can be fetched
+ * again, and try again. Returns false only if it still doesn't fit.
+ */
+export function storeSafely(key: string, value: string): boolean {
+  for (let i = 0; i < 6; i++) {
+    try {
+      localStorage.setItem(key, value)
+      return true
+    } catch {
+      const before = cacheSize()
+      pruneCache()
+      if (i > 0 && cacheSize() === before) break
+    }
+  }
+  console.warn('[storage] full, could not save', key)
+  return false
+}
+
+/** A persist storage (zustand) that writes through storeSafely. */
+export function safeJSONStorage<T>() {
+  return {
+    getItem: (name: string) => {
+      try {
+        const raw = localStorage.getItem(name)
+        return raw ? (JSON.parse(raw) as { state: T; version?: number }) : null
+      } catch {
+        return null
+      }
+    },
+    setItem: (name: string, value: { state: T; version?: number }) => void storeSafely(name, JSON.stringify(value)),
+    removeItem: (name: string) => localStorage.removeItem(name),
+  }
+}
+
 export const HOUR = 60 * 60 * 1000
 export const DAY = 24 * HOUR

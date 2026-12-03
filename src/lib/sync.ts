@@ -15,6 +15,7 @@ import { toast } from '../components/Toast'
 import { isDesktop, openExternal } from './desktop'
 import { usePlayer, type Playlist } from '../store/player'
 import { supabase } from './supabase'
+import { storeSafely } from './cache'
 import type { Followed, Track } from './types'
 import { at } from './site'
 
@@ -129,11 +130,8 @@ function load<T>(k: string, fallback: T): T {
   }
 }
 function save(k: string, v: unknown) {
-  try {
-    localStorage.setItem(k, JSON.stringify(v))
-  } catch {
-    /* storage full; the next sync will redo the diff */
-  }
+  // If it still doesn't fit, the next sync redoes the diff.
+  storeSafely(k, JSON.stringify(v))
 }
 
 /** Newest entry per key wins, same rule as the server. */
@@ -184,6 +182,31 @@ function collect() {
   if (isEmpty(patch)) return
   save(shadowKey(uid), shadow)
   save(pendingKey(uid), mergeDocs(load<Doc>(pendingKey(uid), {}), patch))
+}
+
+/**
+ * Library entries this device synced before but no longer has, found when the
+ * app starts. A deletion is recorded the moment it happens, so these were lost
+ * (storage was full, or another tab saved over them), not deleted: forget them
+ * here so the next pull brings them back instead of sending a deletion.
+ */
+const RESTORABLE = ['liked', 'playlists', 'follows'] as const
+function forgetLost() {
+  const local = project()
+  let lost = 0
+  for (const sec of RESTORABLE) {
+    const sh = shadow[sec]
+    if (!sh) continue
+    for (const [k, e] of Object.entries(sh))
+      if (!e.del && !(k in local[sec])) {
+        delete sh[k]
+        lost++
+      }
+  }
+  if (lost && uid) {
+    console.info('[sync] restoring', lost, 'missing entries from the account')
+    save(shadowKey(uid), shadow)
+  }
 }
 
 /** Fold remote entries that are newer than ours into the store. */
@@ -340,6 +363,7 @@ function start(user: User) {
     delete pending.ptracks
     save(pendingKey(uid), pending)
   }
+  forgetLost()
   collect()
   syncNow()
   plays = startPlays(uid)

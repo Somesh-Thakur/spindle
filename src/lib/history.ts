@@ -4,6 +4,7 @@
 import { isRemote } from './connectState'
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+import { safeJSONStorage } from './cache'
 import { usePlayer } from '../store/player'
 import type { Track } from './types'
 
@@ -23,7 +24,7 @@ interface HistoryState {
   tracks: Record<string, Track>
 }
 
-export const useHistory = create<HistoryState>()(persist(() => ({ plays: [] as Play[], tracks: {} as Record<string, Track> }), { name: 'spindle:history' }))
+export const useHistory = create<HistoryState>()(persist(() => ({ plays: [] as Play[], tracks: {} as Record<string, Track> }), { name: 'spindle:history', storage: safeJSONStorage<HistoryState>() }))
 
 function record(t: Track, at: number, secs: number) {
   useHistory.setState((h) => {

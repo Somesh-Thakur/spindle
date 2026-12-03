@@ -4,6 +4,16 @@ Every update to [Spindle](https://spindle.someshthakur.tech/), what went wrong a
 
 <!-- Written by `npm run devlog` from src/lib/devlog.json. Edit that file, not this one. -->
 
+## Saved AI playlists vanishing, and 4 hour playlists coming out short
+
+*3 December 2026 · 🐛 Fix*
+
+A playlist saved from Make a playlist could disappear after a refresh, and a request like "4 hour road trip" sometimes gave a normal-length playlist instead.
+
+**What went wrong:** Making a playlist looks up dozens of songs, and every lookup is cached in the browser's storage. When storage filled up, saving the library failed silently. After a refresh the playlist was missing from this device, and sync took that as a deletion and removed it from the account too. Separately, the playlist length came only from the AI, which sometimes forgot it.
+
+**How it was fixed:** Saving the library now clears old cached lookups to make room. When the app starts, anything that synced before but is missing on this device is pulled back from the account instead of being deleted. The length is also read straight from what you typed (hours, minutes or a number of songs), so 4 hours means 4 hours.
+
 ## Stage: kinetic lyrics for a second screen
 
 *3 December 2026 · ✨ Feature*
