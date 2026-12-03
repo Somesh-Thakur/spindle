@@ -70,9 +70,12 @@ const changed = <T>(p: Promise<T>) => p.finally(() => void loadCollabs())
 export const getCollab = (id: string) => rpc<Collab | null>('collab_get', { p_id: id })
 
 export const createCollab = (name: string, tracks: Track[] = [], friends: string[] = []) =>
-  changed(rpc<string>('collab_create', { p_name: name, p_tracks: tracks.map(slimTrack), p_friends: friends }))
+  changed(rpc<string>('collab_create', { p_name: name, p_tracks: fit(tracks), p_friends: friends }))
 
-export const addToCollab = (id: string, tracks: Track[]) => changed(rpc<number>('collab_add', { p_id: id, p_tracks: tracks.map(slimTrack) }))
+/** Songs ready to send: slimmed, and any that are still too big for a row left out. */
+const fit = (tracks: Track[]) => tracks.map(slimTrack).filter((t) => JSON.stringify(t).length <= 2400)
+
+export const addToCollab = (id: string, tracks: Track[]) => changed(rpc<number>('collab_add', { p_id: id, p_tracks: fit(tracks) }))
 export const removeFromCollab = (id: string, trackId: string) => rpc('collab_remove', { p_id: id, p_track: trackId })
 export const moveInCollab = (id: string, trackId: string, position: number) => rpc('collab_move', { p_id: id, p_track: trackId, p_position: position })
 export const noteInCollab = (id: string, trackId: string, note: string) => rpc('collab_note', { p_id: id, p_track: trackId, p_note: note })

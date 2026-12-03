@@ -108,9 +108,15 @@ async function report(force = false) {
   if (!force && key === lastSent && !(s.isPlaying && Date.now() - sentAt > 4 * 60_000)) return
   lastSent = key
   sentAt = Date.now()
-  await supabase
+  // Only ever updates a row that is still shared: if sharing was turned off on
+  // another device, this device stops too instead of turning it back on.
+  const { data, error } = await supabase
     .from('now_playing')
-    .upsert({ user_id: user.id, sharing: true, track: t ? slim(t) : null, playing: !!t && s.isPlaying, updated_at: new Date().toISOString() })
+    .update({ track: t ? slim(t) : null, playing: !!t && s.isPlaying, updated_at: new Date().toISOString() })
+    .eq('user_id', user.id)
+    .eq('sharing', true)
+    .select('user_id')
+  if (!error && !data?.length) useFriends.setState({ sharing: false })
 }
 
 /** Turn sharing on or off. Off clears the song, so nothing lingers. */
