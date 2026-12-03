@@ -1,6 +1,6 @@
 import { ConnectButton } from './Connect'
 import { AnimatePresence, motion, useDragControls } from 'framer-motion'
-import { ChevronDown, Disc3, Eye, EyeOff, Heart, ListMusic, Mic2, Captions, Video, Share } from 'lucide-react'
+import { ChevronDown, Disc3, Eye, EyeOff, Heart, ListMusic, Mic2, Captions, MonitorPlay, Video, Share } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { trackArt, year } from '../lib/format'
 import { useIsPhone } from '../lib/useIsPhone'
@@ -10,6 +10,8 @@ import { AddedBadge } from './AddedBadge'
 import { Scrubber, TransportControls, VolumeControl } from './Controls'
 import { Deck } from './Deck'
 import { KaraokeStage } from './Karaoke'
+import { openStage } from './StageOverlay'
+import { isSpeakerApp } from '../lib/speaker'
 import { LyricsPanel, QueuePanel } from './Panels'
 import { TrackMenu } from './TrackRow'
 
@@ -115,6 +117,11 @@ function Sheet() {
           <button className="k-enter" onClick={() => usePlayer.setState({ karaoke: true, vocals: 0 })} aria-label="Karaoke mode">
             <Mic2 size={16} /> <span>Karaoke</span>
           </button>
+          {!isSpeakerApp && (
+            <button className="k-enter st-enter" onClick={openStage} aria-label="Stage: animated lyrics, full screen">
+              <MonitorPlay size={16} /> <span>Stage</span>
+            </button>
+          )}
           <button className={`ctl ctl-minor ${panel === 'lyrics' ? 'is-on' : ''}`} onClick={() => togglePanel('lyrics')} aria-pressed={panel === 'lyrics'} aria-label="Lyrics">
             <Captions size={18} />
           </button>

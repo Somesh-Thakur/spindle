@@ -198,6 +198,7 @@ export function parsePasted(text: string): LyricLine[] {
 const missing = new Set<string>()
 
 export async function lyrics(t: Track): Promise<Lyrics | null> {
+  if (!t.id || !t.title) return null
   const mine = userLyrics(t.id)
   if (mine) return mine
   if (missing.has(t.id)) return null

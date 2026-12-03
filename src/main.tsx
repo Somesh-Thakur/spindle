@@ -10,6 +10,7 @@ import { InstallGuide } from './components/InstallGuide'
 import { startAutoplay } from './lib/autoplay'
 import { startDesktop } from './lib/desktop'
 import { startRemoteHost } from './lib/remote'
+import { startStageHost } from './lib/stageHost'
 import { startConnect } from './lib/connect'
 import { startTesterActivity } from './lib/testers'
 import { startTitleBar } from './lib/wco'
@@ -89,6 +90,9 @@ startConnect()
 
 // The pop-out mini player's buttons come here.
 startRemoteHost(() => window.focus())
+
+// The Stage pop-out window (stage.html) gets the song, lyrics and position from here.
+if (!isSpeakerApp) startStageHost()
 
 // Count visits for the admin Insights tab (no cookies, no third party).
 startInsights()

@@ -20,6 +20,7 @@ import { Toasts } from './components/Toast'
 import { VideoDock } from './components/VideoDock'
 import { WhatsNew } from './components/WhatsNew'
 import { CheckIn } from './components/CheckIn'
+import { StageOverlay } from './components/StageOverlay'
 import { Welcome } from './components/Welcome'
 import { Home } from './pages/Home'
 import {
@@ -212,6 +213,7 @@ function Shell() {
       <Toasts />
       <WhatsNew />
       <CheckIn />
+      <StageOverlay />
       <Welcome />
       {customCursor && <Cursor />}
       {intro && <Intro />}

@@ -4,6 +4,16 @@ Every update to [Spindle](https://spindle.someshthakur.tech/), what went wrong a
 
 <!-- Written by `npm run devlog` from src/lib/devlog.json. Edit that file, not this one. -->
 
+## Stage: kinetic lyrics for a second screen
+
+*3 December 2026 · ✨ Feature*
+
+A full-screen lyrics mode styled like hand-made kinetic typography videos. Each line becomes a block with one huge key word, small linking words and sometimes an outlined word, plus a small drawing for words like love, night or rain (in Hindi too). The lines are spread across a big canvas at different angles, and a camera flies, turns and zooms to each one as it's sung. It can pop out into its own window for another monitor.
+
+**What went wrong:** Lyric videos like this are made by hand in animation software, one song at a time. Spindle has to do it live for any song, and YouTube doesn't let a website hear the audio, so it can't react to the actual beat. The first try also left the first words of a long line stuck in a corner, because each block is sized for the whole line before it's sung.
+
+**How it was fixed:** Spindle works out the layout from the lyrics themselves: which words are small, which is the key word, how fast the words come (fast songs get harder, quicker moves). The camera now follows the row being sung down a long line. The pop-out window plays nothing itself; the main Spindle window sends it the lyrics and the position in the song a few times a second.
+
 ## A quick weekly check-in
 
 *3 December 2026 · ✨ Feature*

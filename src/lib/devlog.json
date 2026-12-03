@@ -1,5 +1,14 @@
 [
   {
+    "id": "2026-12-03-stage",
+    "date": "2026-12-03",
+    "tag": "feature",
+    "title": "Stage: kinetic lyrics for a second screen",
+    "summary": "A full-screen lyrics mode styled like hand-made kinetic typography videos. Each line becomes a block with one huge key word, small linking words and sometimes an outlined word, plus a small drawing for words like love, night or rain (in Hindi too). The lines are spread across a big canvas at different angles, and a camera flies, turns and zooms to each one as it's sung. It can pop out into its own window for another monitor.",
+    "problem": "Lyric videos like this are made by hand in animation software, one song at a time. Spindle has to do it live for any song, and YouTube doesn't let a website hear the audio, so it can't react to the actual beat. The first try also left the first words of a long line stuck in a corner, because each block is sized for the whole line before it's sung.",
+    "fix": "Spindle works out the layout from the lyrics themselves: which words are small, which is the key word, how fast the words come (fast songs get harder, quicker moves). The camera now follows the row being sung down a long line. The pop-out window plays nothing itself; the main Spindle window sends it the lyrics and the position in the song a few times a second."
+  },
+  {
     "id": "2026-12-03-checkin",
     "date": "2026-12-03",
     "tag": "feature",

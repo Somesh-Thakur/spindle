@@ -1,5 +1,24 @@
 [
   {
+    "version": "1.11",
+    "date": "2026-12-03",
+    "title": "Stage: lyrics like a lyric video",
+    "items": [
+      {
+        "emoji": "🎬",
+        "text": "New Stage mode: tap Stage in the full player and the song's lyrics play out full screen like a hand-made lyric video. Big key words, small linking words, outlined words and little drawings, with a camera that flies from line to line."
+      },
+      {
+        "emoji": "🖥️",
+        "text": "Got two screens? Pop Stage out into its own window, drag it to the other monitor and double-click for full screen. It follows whatever Spindle is playing."
+      },
+      {
+        "emoji": "⚡",
+        "text": "Fast, energetic songs get harder cuts and words that slam in; slow ones drift and glow. Colours come from each song's cover."
+      }
+    ]
+  },
+  {
     "version": "1.10",
     "date": "2026-12-03",
     "title": "Make a playlist with AI",
