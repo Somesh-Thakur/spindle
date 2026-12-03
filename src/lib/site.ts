@@ -1,7 +1,7 @@
-// Where Spindle lives. The app is on GitHub Pages at someshthakur.tech/spindle/
-// (a folder, not the domain root), and Vercel still runs the two server jobs Pages
-// can't: reading playlist links (/api/import) and share-link previews (/s/<code>).
-// The Vercel copy is built with BASE "/" and no server origin, so it uses itself.
+// Where Spindle lives: https://spindle.someshthakur.tech, on Vercel, which also runs
+// the server jobs (playlist links at /api/import, share previews at /s/<code>).
+// The old address, someshthakur.tech/spindle on GitHub Pages, forwards here
+// (.github/workflows/pages.yml). Built with BASE "/" and no server origin, so it uses itself.
 
 /** The folder the app is served from: "/spindle/" on GitHub Pages, "/" elsewhere. */
 export const BASE = import.meta.env.BASE_URL

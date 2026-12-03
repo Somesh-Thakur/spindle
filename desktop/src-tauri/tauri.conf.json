@@ -4,8 +4,8 @@
   "version": "1.2.0",
   "identifier": "app.spindle.desktop",
   "build": {
-    "frontendDist": "https://someshthakur.tech/spindle/",
-    "devUrl": "https://someshthakur.tech/spindle/"
+    "frontendDist": "https://spindle.someshthakur.tech/",
+    "devUrl": "https://spindle.someshthakur.tech/"
   },
   "app": {
     "withGlobalTauri": true,

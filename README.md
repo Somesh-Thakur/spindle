@@ -6,13 +6,13 @@
 
 **A private music player with full songs, live lyrics, karaoke and your library synced across phone, web and desktop.**
 
-[**Open Spindle →**](https://someshthakur.tech/spindle/) · invite-only, DM for an account
+[**Open Spindle →**](https://spindle.someshthakur.tech/) · in testing: become a tester on the site
 
 ![React](https://img.shields.io/badge/React_18-20232A?logo=react&logoColor=61DAFB)
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
 ![Vite](https://img.shields.io/badge/Vite-646CFF?logo=vite&logoColor=white)
 ![Supabase](https://img.shields.io/badge/Supabase-3ECF8E?logo=supabase&logoColor=white)
-![GitHub Pages](https://img.shields.io/badge/GitHub_Pages-222222?logo=githubpages&logoColor=white)
+![Vercel](https://img.shields.io/badge/Vercel-000000?logo=vercel&logoColor=white)
 ![Tauri](https://img.shields.io/badge/Tauri_2-24C8DB?logo=tauri&logoColor=white)
 
 </div>
@@ -59,7 +59,7 @@ The name is the pin at the centre of a turntable that every record spins on. In 
 | App | React 18, TypeScript, Vite, Framer Motion, Zustand |
 | Graphics | WebGL colour field, Canvas story cards, Web Audio visuals and vocal remover |
 | Accounts & sync | Supabase (Postgres, Auth, Realtime) with row-level security |
-| Hosting | GitHub Pages for the app; Vercel functions for the importer, share pages and link-preview images |
+| Hosting | Vercel at spindle.someshthakur.tech: the app plus functions for the importer, share pages and link-preview images; Supabase edge functions for testers and QR sign-in |
 | Desktop | Tauri 2 (Rust) around the live site, using WebView2 on Windows |
 | Music | YouTube IFrame API, iTunes Search, Audius, LRCLIB lyrics |
 
@@ -75,7 +75,7 @@ src/
 server/         importer and share-page logic, shared by dev and Vercel
 api/            Vercel functions: /api/import, /api/share (/s/:code), /api/og
 desktop/        the Tauri desktop app
-.github/        CI, GitHub Pages publishing and desktop releases
+.github/        CI, the old-address forwarder (GitHub Pages) and desktop releases
 supabase/       database schema and branded email templates
 public/         brand assets, service worker, privacy and terms pages
 ```
@@ -118,7 +118,7 @@ The Supabase URL and publishable key are public by design; row-level security ke
 ### Supabase setup
 
 1. Create a project, then run [`supabase/schema.sql`](supabase/schema.sql) in the SQL Editor.
-2. **Authentication → URL Configuration:** Site URL `https://someshthakur.tech/spindle/`, redirect URLs `https://someshthakur.tech/spindle/**`, `https://spindle-bice.vercel.app/**` and `http://localhost:5173/**`.
+2. **Authentication → URL Configuration:** Site URL `https://spindle.someshthakur.tech/`, redirect URLs `https://spindle.someshthakur.tech/**`, `https://spindle-bice.vercel.app/**` and `http://localhost:5173/**`.
 3. **Email:** keep *Confirm email* on, minimum password 8, 6-digit codes.
 4. **Templates:** *Confirm signup* uses [`confirm-signup.html`](supabase/emails/confirm-signup.html) (subject `{{ .Token }} is your Spindle code`); *Reset password* uses [`reset-password.html`](supabase/emails/reset-password.html).
 5. **SMTP:** connect a sender (Gmail with an app password, or Resend with your own domain). Supabase's built-in mailer only reaches your own team.
@@ -137,8 +137,8 @@ The Supabase URL and publishable key are public by design; row-level security ke
 
 Every push to `main` goes live in two places:
 
-- **GitHub Pages** (https://someshthakur.tech/spindle/): the app itself, built by [`.github/workflows/pages.yml`](.github/workflows/pages.yml) with the repo's name as the base path (`/spindle/`). The custom domain `someshthakur.tech` is set on the `Somesh-Thakur.github.io` repo, and project sites like this one appear under it. In this repo's *Settings → Pages*, the source is *GitHub Actions*.
-- **Vercel**: the server jobs Pages can't run: reading playlist links (`/api/import`) and share links with rich previews (`/s/:code`). The app on Pages calls them through `VITE_SERVER_ORIGIN`. Vercel also still serves a full copy of the app at its own address.
+- **Vercel** (https://spindle.someshthakur.tech): the app, plus the server jobs: reading playlist links (`/api/import`) and share links with rich previews (`/s/:code`). The domain is a CNAME on Namify pointing to Vercel. Only this address is listed in search (`public/sitemap.xml`, `public/robots.txt`); the `vercel.app` address and share links send `noindex`.
+- **GitHub Pages** (the old address, https://someshthakur.tech/spindle/): only a forwarding page now ([`.github/workflows/pages.yml`](.github/workflows/pages.yml)), so old links, home-screen apps and QR codes land in the same place on the new address.
 
 Paths to files in `public/` go through `src/lib/site.ts`, so the same code works from a folder (Pages) or the domain root (Vercel).
 
@@ -171,7 +171,7 @@ It needs [Rust](https://rustup.rs). To show Discord status, create an applicatio
 - No secrets in the repository: only the public Supabase URL and publishable key (they ship inside the app anyway); everything else lives in `.env.local`, Vercel and GitHub Actions secrets.
 - Crashes are recorded to a write-only table (no one can read it from the site), capped in size and to 50 a day per person.
 
-Found something? Please email the address on the [privacy page](https://someshthakur.tech/spindle/privacy) instead of opening a public issue.
+Found something? Please email the address on the [privacy page](https://spindle.someshthakur.tech/privacy) instead of opening a public issue.
 
 ## Keyboard
 

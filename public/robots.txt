@@ -1,4 +1,8 @@
-# Spindle's landing page may be listed in search. The app itself lives behind
-# sign-in, and share links (/s/...) are served from Vercel with a noindex header.
+# Spindle lives at https://spindle.someshthakur.tech. The landing page may be
+# listed in search; share links and server endpoints are not.
 User-agent: *
 Allow: /
+Disallow: /s/
+Disallow: /api/
+
+Sitemap: https://spindle.someshthakur.tech/sitemap.xml

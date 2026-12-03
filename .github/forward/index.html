@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spindle has moved to spindle.someshthakur.tech</title>
+    <meta name="robots" content="noindex" />
+    <link rel="canonical" href="https://spindle.someshthakur.tech/" />
+    <meta http-equiv="refresh" content="3; url=https://spindle.someshthakur.tech/" />
+    <style>
+      html { background: #07060b; color: #f2eff7; font-family: system-ui, sans-serif; }
+      body { min-height: 100vh; margin: 0; display: grid; place-items: center; text-align: center; padding: 16px; }
+      a { color: #ff5672; }
+    </style>
+    <script>
+      // Spindle moved from someshthakur.tech/spindle to spindle.someshthakur.tech.
+      // Same place on the new address (keeps ?speaker=1 and #/link/… codes), after
+      // clearing the old address's offline copy so it doesn't keep showing.
+      ;(function () {
+        var path = location.pathname.replace(/^\/spindle\/?/i, '/')
+        var to = 'https://spindle.someshthakur.tech' + path + location.search + location.hash
+        var go = function () { location.replace(to) }
+        setTimeout(go, 1500)
+        if ('serviceWorker' in navigator && navigator.serviceWorker.getRegistrations) {
+          navigator.serviceWorker.getRegistrations().then(function (regs) {
+            return Promise.all(regs.map(function (r) { return r.unregister() }))
+          }).then(go, go)
+        } else go()
+      })()
+    </script>
+  </head>
+  <body>
+    <p>Spindle has moved to <a href="https://spindle.someshthakur.tech/">spindle.someshthakur.tech</a>. Taking you there…</p>
+  </body>
+</html>

@@ -1,7 +1,7 @@
 // Spindle's emails: dark, with the record logo and the accent pink, built from
 // tables and inline styles so they look right in Gmail, Outlook and Apple Mail.
-const SITE = 'https://someshthakur.tech/spindle/'
-const LOGO = 'https://someshthakur.tech/spindle/brand/spindle-icon-120.png'
+const SITE = 'https://spindle.someshthakur.tech/'
+const LOGO = 'https://spindle.someshthakur.tech/brand/spindle-icon-120.png'
 export const FROM = 'Spindle <spindle@someshthakur.tech>'
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
@@ -22,7 +22,7 @@ function frame(preheader: string, body: string) {
 </td></tr>
 <tr><td style="background:#121019;border:1px solid #26222f;border-radius:20px;padding:32px 28px;">${body}</td></tr>
 <tr><td style="padding:22px 6px 0;font-size:12px;line-height:1.6;color:#7c7887;">
-  Spindle is a private music player made by Somesh Thakur. You're getting this because this address was used to become a Spindle tester at <a href="${SITE}" style="color:#9c97a8;">someshthakur.tech/spindle</a>.
+  Spindle is a private music player made by Somesh Thakur. You're getting this because this address was used to become a Spindle tester at <a href="${SITE}" style="color:#9c97a8;">spindle.someshthakur.tech</a>.
 </td></tr>
 </table></td></tr></table></body></html>`
 }
@@ -61,7 +61,7 @@ export function welcomeEmail(name: string, login: string, password: string) {
   ${p('Happy listening,<br>Somesh')}`
   return {
     subject: `Welcome to Spindle${firstName(name) ? `, ${firstName(name)}` : ''}: your tester ID is inside`,
-    html: frame(`Your tester ID is ${login}. Sign in at someshthakur.tech/spindle`, body),
+    html: frame(`Your tester ID is ${login}. Sign in at spindle.someshthakur.tech`, body),
     text:
       `You're in, ${firstName(name) || 'there'}!\n\nYour Spindle tester ID: ${login}\nPassword: ${password}\n\n` +
       `Open ${SITE} and sign in with your ID and password. Keep this email private.\n\n` +

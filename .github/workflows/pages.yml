@@ -1,6 +1,7 @@
-# Publishes the app to GitHub Pages (https://someshthakur.tech/spindle/) on
-# every push to main. Vercel still deploys too: it runs the playlist-link import
-# (/api/import) and share-link previews (/s/<code>), which Pages can't.
+# Spindle moved to https://spindle.someshthakur.tech (Vercel). The old address,
+# someshthakur.tech/spindle/ on GitHub Pages, now publishes only a forwarding page
+# (.github/forward/index.html, also used as 404.html so every old link forwards,
+# keeping its path, ?query and #route).
 name: Pages
 
 on:
@@ -20,26 +21,17 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npm run build
-        env:
-          # GitHub Pages serves a project at /<repo name>/, so the base follows the repo's name.
-          BASE_PATH: /${{ github.event.repository.name }}/
-          VITE_SERVER_ORIGIN: https://spindle-bice.vercel.app
-          # Both are public by design (they ship inside the app); the database's
-          # row-level security is what protects the data.
-          VITE_SUPABASE_URL: https://dietspufohjzyfeleqlj.supabase.co
-          VITE_SUPABASE_ANON_KEY: sb_publishable_rcjxyUNr_FOobtnHq0U3dg_ZLXnthTe
+      - run: |
+          mkdir -p site
+          cp .github/forward/index.html site/index.html
+          cp .github/forward/index.html site/404.html
+          printf 'User-agent: *\nAllow: /\n' > site/robots.txt
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: dist
+          path: site
 
   deploy:
     needs: build

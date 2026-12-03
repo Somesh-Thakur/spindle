@@ -1,4 +1,4 @@
-// someshthakur.tech/spindle for anyone signed out. It works like Spindle itself:
+// spindle.someshthakur.tech for anyone signed out. It works like Spindle itself:
 // the record in the hero plays 30-second previews of today's top songs, the
 // background takes each cover's colours and moves with the music, and the rest
 // covers what Spindle does, becoming a tester, live status, who made it, and signing in.
