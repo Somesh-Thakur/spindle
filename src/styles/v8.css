@@ -680,3 +680,29 @@
     width: min(240px, 60vw);
   }
 }
+
+/* The story screen is taller than a phone: it scrolls inside the sheet, and the
+   close button stays pinned to the top corner. */
+.share-sheet.is-story {
+  position: relative;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.story-close {
+  position: sticky;
+  top: 0;
+  align-self: flex-end;
+  z-index: 3;
+  width: 36px;
+  height: 36px;
+  margin: -6px -6px -46px 0;
+  border-radius: 50%;
+  background: rgba(20, 17, 28, 0.78);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+@media (max-width: 600px) {
+  .share-sheet.is-story {
+    max-height: calc(100dvh - env(safe-area-inset-top) - 12px);
+  }
+}

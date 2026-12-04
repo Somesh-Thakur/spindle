@@ -139,3 +139,16 @@
   .cb-by { width: auto; }
   .cb-note-btn { opacity: 0.6; }
 }
+/* Above the player bar, the tab bar and song menus. */
+.cb-picker-scrim { z-index: 96; }
+@media (max-width: 600px) {
+  .cb-picker { max-height: calc(100dvh - env(safe-area-inset-top) - 12px); overflow-y: auto; }
+}
+
+/* ============ Test site label ============ */
+.test-build-tag {
+  position: fixed; z-index: 2147483000; top: calc(env(safe-area-inset-top) + 6px); left: 50%; translate: -50% 0;
+  padding: 3px 10px; border-radius: 999px; pointer-events: none;
+  font: 700 11px/1.4 var(--font, system-ui); letter-spacing: 0.04em; text-transform: uppercase;
+  background: #facc15; color: #1a1400; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+}

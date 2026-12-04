@@ -188,3 +188,17 @@ Songs stream from YouTube, Apple's iTunes previews and Audius; lyrics come from 
 ---
 
 © Somesh Sanjay Thakur. All rights reserved.
+
+## Live site and test site
+
+| Branch | Where it goes | Who it's for |
+| --- | --- | --- |
+| `main` | https://spindle.someshthakur.tech | Everyone (testers, family). Releases only. |
+| `dev` | Vercel preview for the `dev` branch (link in Vercel → Deployments, or on the commit's GitHub status) | Us, for trying new things. Shows a yellow "Test build" label. |
+
+Work goes to `dev` first. Once it's good there, merge `dev` into `main` to release it.
+Pushes to `dev` don't post to Discord, don't touch the live site, and do run the tests.
+
+Both sites use the same Supabase database, so the test site works with real accounts.
+Database changes are therefore not isolated: keep them additive (new tables and
+functions), and try risky ones in the PGlite tests (`tests/database.test.ts`) first.

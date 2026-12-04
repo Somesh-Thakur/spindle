@@ -2,6 +2,7 @@
 import { AnimatePresence, motion, Reorder, useDragControls } from 'framer-motion'
 import { Check, GripVertical, Loader2, LogOut, MessageSquare, Pencil, Play, Search, Shuffle, Trash2, UserPlus, Users, X } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Artwork } from '../components/Artwork'
 import { Initials } from '../components/Avatar'
@@ -35,7 +36,10 @@ export function Mosaic({ arts, size = 240 }: { arts: string[]; size?: number }) 
   )
 }
 
-/** Pick friends to bring into a playlist. */
+/**
+ * Pick friends to bring into a playlist. Drawn on the page body: inside the
+ * page, its animated container would trap it under the player and tab bar.
+ */
 export function FriendPicker({ open, exclude, title, onClose, onPick }: { open: boolean; exclude: string[]; title: string; onClose: () => void; onPick: (ids: string[]) => Promise<void> }) {
   const friends = useFriends((s) => s.friends)
   const [picked, setPicked] = useState<string[]>([])
@@ -59,10 +63,10 @@ export function FriendPicker({ open, exclude, title, onClose, onPick }: { open: 
     }
     setBusy(false)
   }
-  return (
+  return createPortal(
     <AnimatePresence>
       {open && (
-        <motion.div className="share-scrim" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}>
+        <motion.div className="share-scrim cb-picker-scrim" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}>
           <motion.div
             className="share-sheet glass cb-picker"
             role="dialog"
@@ -116,7 +120,8 @@ export function FriendPicker({ open, exclude, title, onClose, onPick }: { open: 
           </motion.div>
         </motion.div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body,
   )
 }
 

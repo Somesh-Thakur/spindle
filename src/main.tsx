@@ -121,6 +121,15 @@ startAutoplay()
 // Dev-only handle for poking at player state from the console.
 if (import.meta.env.DEV) Object.assign(window, { __player: usePlayer })
 
+// The test site (the dev branch, deployed by Vercel as a preview) says so on
+// every screen, so it's never mistaken for the real one.
+if (import.meta.env.VITE_VERCEL_ENV === 'preview') {
+  const tag = document.createElement('div')
+  tag.className = 'test-build-tag'
+  tag.textContent = `Test build · ${import.meta.env.VITE_VERCEL_GIT_COMMIT_REF ?? 'dev'}`
+  document.body.append(tag)
+}
+
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <MotionConfig reducedMotion={isSpeakerApp ? 'always' : 'user'}>

@@ -118,7 +118,12 @@ export function ShareSheet() {
             onClick={(e) => e.stopPropagation()}
           >
             {view === 'story' && code ? (
-              <StoryMaker item={item} code={code} onBack={() => setView('links')} />
+              <>
+                <button className="icon-btn story-close" onClick={close} aria-label="Close">
+                  <X size={18} />
+                </button>
+                <StoryMaker item={item} code={code} onBack={() => setView('links')} />
+              </>
             ) : (
               <>
                 <div className="share-head">
