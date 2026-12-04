@@ -28,35 +28,41 @@ function loadApi(): Promise<any> {
   })
 }
 
-const POP_KEY = 'spindle:ios-pop-out'
-
 /**
- * "Keep playing when you leave" on iPhone (opt-in, Settings → Playback). The
- * video then opens in iPhone's own full-screen player instead of inside the
- * page; from there, going to the home screen turns it into a floating
- * picture-in-picture window that keeps playing. The page itself can't do this:
- * the player lives in YouTube's frame. Read once, when the player is made, so
- * changing it reloads the app.
+ * Background mode (iPhone): the player is rebuilt so the video plays in
+ * iPhone's own full-screen player (playsinline 0). From there, going to the home
+ * screen turns it into a floating window that keeps playing, even with the
+ * screen off. The page can't do this to the normal player: it lives in
+ * YouTube's frame. Back in the app, the normal player returns.
  */
-export const popOutOn = () => {
+let inline = true
+let lastListener: Listener | null = null
+
+/** Rebuild the player, inline or in iPhone's own player. Resolves with the new player. */
+export async function rebuildPlayer(asInline: boolean) {
+  if (!lastListener) return null
+  inline = asInline
   try {
-    return localStorage.getItem(POP_KEY) === '1'
+    player?.destroy?.()
   } catch {
-    return false
+    /* already gone */
   }
-}
-export function setPopOut(on: boolean) {
-  try {
-    if (on) localStorage.setItem(POP_KEY, '1')
-    else localStorage.removeItem(POP_KEY)
-  } catch {
-    /* fine for this visit */
+  player = null
+  ready = null
+  // YouTube swapped our placeholder for its iframe; destroy() took that away.
+  if (!document.getElementById('yt-player')) {
+    const slot = document.createElement('div')
+    slot.id = 'yt-player'
+    document.querySelector('.vdock-frame')?.append(slot)
   }
-  location.reload()
+  return ytPlayer(lastListener)
 }
+
+export const isInline = () => inline
 
 /** Creates the single player inside `#yt-player` (rendered by VideoDock). */
 export function ytPlayer(listener: Listener): Promise<any> {
+  lastListener = listener
   ready ??= loadApi().then(
     (YT) =>
       new Promise((resolve) => {
@@ -66,7 +72,7 @@ export function ytPlayer(listener: Listener): Promise<any> {
           host: 'https://www.youtube.com',
           width: '100%',
           height: '100%',
-          playerVars: { autoplay: 1, controls: 0, disablekb: 1, modestbranding: 1, playsinline: popOutOn() ? 0 : 1, rel: 0, iv_load_policy: 3, fs: popOutOn() ? 1 : 0 },
+          playerVars: { autoplay: 1, controls: 0, disablekb: 1, modestbranding: 1, playsinline: inline ? 1 : 0, rel: 0, iv_load_policy: 3, fs: inline ? 0 : 1 },
           events: {
             onReady: () => {
               listener.onReady()

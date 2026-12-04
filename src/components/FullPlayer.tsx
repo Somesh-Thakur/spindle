@@ -1,6 +1,6 @@
 import { ConnectButton } from './Connect'
 import { AnimatePresence, motion, useDragControls } from 'framer-motion'
-import { ChevronDown, Disc3, Eye, EyeOff, Heart, ListMusic, Mic2, Captions, MonitorPlay, Video, Share } from 'lucide-react'
+import { ChevronDown, Disc3, Eye, EyeOff, Heart, ListMusic, Mic2, Captions, MonitorPlay, Video, Share, PictureInPicture2 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { trackArt, year } from '../lib/format'
 import { useIsPhone } from '../lib/useIsPhone'
@@ -14,6 +14,9 @@ import { openStage } from './StageOverlay'
 import { isSpeakerApp } from '../lib/speaker'
 import { LyricsPanel, QueuePanel } from './Panels'
 import { TrackMenu } from './TrackRow'
+import { enterBackgroundMode } from './AudioEngine'
+import { toast } from './Toast'
+import { platform } from '../lib/install'
 
 export function FullPlayer() {
   const open = usePlayer((s) => s.fullOpen)
@@ -162,6 +165,18 @@ function Sheet() {
                 <button className="ctl ctl-minor" onClick={() => openShare(trackShare(track))} aria-label="Share song">
                   <Share size={19} />
                 </button>
+                {mode === 'yt' && platform === 'ios' && (
+                  <button
+                    className="ctl ctl-minor"
+                    onClick={() =>
+                      void enterBackgroundMode().then((ok) => ok && toast('Background mode: swipe home and it keeps playing. Drag the little window off the edge to hide it.'))
+                    }
+                    aria-label="Background mode: keep playing after you leave Spindle"
+                    title="Background mode"
+                  >
+                    <PictureInPicture2 size={19} />
+                  </button>
+                )}
                 <TrackMenu track={track} className="menu-up" />
               </div>
             </div>

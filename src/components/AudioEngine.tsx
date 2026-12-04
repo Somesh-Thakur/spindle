@@ -6,7 +6,7 @@ import { offlineUrl } from '../lib/offline'
 import { currentTime, getMode, seekTo, setMode, totalTime, type Mode } from '../lib/engine'
 import { trackArt } from '../lib/format'
 import type { Track } from '../lib/types'
-import { YT_STATE, yt, ytPlayer } from '../lib/yt'
+import { isInline, rebuildPlayer, YT_STATE, yt, ytPlayer } from '../lib/yt'
 import { DEFAULT_PALETTE, useCurrent, usePlayer } from '../store/player'
 import { toast } from './Toast'
 import { applyVolume } from '../lib/fade'
@@ -59,6 +59,40 @@ async function playVideo(id: string, autoplay: boolean, start = 0) {
   if (autoplay) p.loadVideoById(opts)
   else p.cueVideoById(opts)
 }
+
+/**
+ * Background mode (iPhone): carry on the current song in iPhone's own video
+ * player, from the same spot, so it can float and keep playing after you leave.
+ */
+export async function enterBackgroundMode() {
+  if (getMode() !== 'yt' || !isInline()) return false
+  const id = yt.get()?.getVideoData?.()?.video_id as string | undefined
+  if (!id) return false
+  const at = currentTime()
+  st({ videoStarted: false })
+  const p = await rebuildPlayer(false)
+  p?.loadVideoById({ videoId: id, startSeconds: at })
+  return true
+}
+
+/** Back from background mode: the normal player again, same song, same spot. */
+async function leaveBackgroundMode() {
+  if (isInline()) return
+  const id = yt.get()?.getVideoData?.()?.video_id as string | undefined
+  const at = currentTime()
+  const playing = get().isPlaying
+  st({ videoStarted: false })
+  const p = await rebuildPlayer(true)
+  if (!id || getMode() !== 'yt') return
+  const opts = { videoId: id, startSeconds: at }
+  if (playing) p?.loadVideoById(opts)
+  else p?.cueVideoById(opts)
+}
+
+// Coming back to Spindle ends background mode.
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && !isInline()) setTimeout(() => void leaveBackgroundMode(), 400)
+})
 
 /** Swap the current YouTube song to (or from) its instrumental, keeping the position. */
 async function setVariant(inst: boolean, start = currentTime()) {
@@ -129,6 +163,8 @@ const ytListener = {
       // Switching songs pauses the old video first; that must not stop the new one.
       if (get().resolving || !get().videoStarted) return
       st({ buffering: false, isPlaying: false })
+      // Closing iPhone's own player without leaving Spindle: back to the normal one.
+      if (!isInline() && document.visibilityState === 'visible') void leaveBackgroundMode()
     }
   },
   onError: () => {
