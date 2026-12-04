@@ -169,7 +169,7 @@ function Sheet() {
                   <button
                     className="ctl ctl-minor"
                     onClick={() =>
-                      void enterBackgroundMode().then((ok) => ok && toast('Background mode: swipe home and it keeps playing. Drag the little window off the edge to hide it.'))
+                      void enterBackgroundMode().then((ok) => !ok && toast('Background mode works once a full song is playing.'))
                     }
                     aria-label="Background mode: keep playing after you leave Spindle"
                     title="Background mode"

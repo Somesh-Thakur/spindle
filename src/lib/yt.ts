@@ -38,8 +38,13 @@ function loadApi(): Promise<any> {
 let inline = true
 let lastListener: Listener | null = null
 
-/** Rebuild the player, inline or in iPhone's own player. Resolves with the new player. */
-export async function rebuildPlayer(asInline: boolean) {
+/**
+ * Rebuild the player, inline or in iPhone's own player. Resolves with the new
+ * player. `host` is where it goes (the video dock by default): iPhone only opens
+ * its own player when the video itself is tapped, so background mode puts it
+ * somewhere it can be seen and tapped.
+ */
+export async function rebuildPlayer(asInline: boolean, host?: Element | null) {
   if (!lastListener) return null
   inline = asInline
   try {
@@ -50,11 +55,10 @@ export async function rebuildPlayer(asInline: boolean) {
   player = null
   ready = null
   // YouTube swapped our placeholder for its iframe; destroy() took that away.
-  if (!document.getElementById('yt-player')) {
-    const slot = document.createElement('div')
-    slot.id = 'yt-player'
-    document.querySelector('.vdock-frame')?.append(slot)
-  }
+  document.getElementById('yt-player')?.remove()
+  const slot = document.createElement('div')
+  slot.id = 'yt-player'
+  ;(host ?? document.querySelector('.vdock-frame'))?.append(slot)
   return ytPlayer(lastListener)
 }
 
@@ -72,7 +76,7 @@ export function ytPlayer(listener: Listener): Promise<any> {
           host: 'https://www.youtube.com',
           width: '100%',
           height: '100%',
-          playerVars: { autoplay: 1, controls: 0, disablekb: 1, modestbranding: 1, playsinline: inline ? 1 : 0, rel: 0, iv_load_policy: 3, fs: inline ? 0 : 1 },
+          playerVars: { autoplay: 1, controls: inline ? 0 : 1, disablekb: inline ? 1 : 0, modestbranding: 1, playsinline: inline ? 1 : 0, rel: 0, iv_load_policy: 3, fs: inline ? 0 : 1 },
           events: {
             onReady: () => {
               listener.onReady()

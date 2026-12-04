@@ -71,25 +71,46 @@ export async function enterBackgroundMode() {
   const at = currentTime()
   switching = true
   try {
-    st({ videoStarted: false })
-    const p = await rebuildPlayer(false)
-    p?.loadVideoById({ videoId: id, startSeconds: at })
+    // iPhone opens its own player only when the video itself is tapped, so the
+    // song waits, paused, in a panel with YouTube's play button.
+    yt.get()?.pauseVideo?.()
+    st({ videoStarted: false, buffering: false, isPlaying: false })
+    const p = await rebuildPlayer(false, bgPanel())
+    p?.cueVideoById({ videoId: id, startSeconds: at })
   } finally {
     switching = false
   }
-  // A brand-new player may not be allowed to start on its own (iPhone wants a
-  // tap). If it hasn't started soon, go back to the normal player rather than
-  // sit there loading.
-  setTimeout(() => {
-    if (!isInline() && yt.get()?.getPlayerState?.() !== YT_STATE.PLAYING) {
-      void leaveBackgroundMode(at)
-      toast('Background mode didn’t start. Tap play to carry on.')
-    }
-  }, 3500)
   return true
 }
 
 let switching = false
+
+/** The panel that holds the video while background mode waits for a tap. */
+function bgPanel() {
+  document.querySelector('.bg-mode')?.remove()
+  const panel = document.createElement('div')
+  panel.className = 'bg-mode'
+  panel.setAttribute('role', 'dialog')
+  panel.setAttribute('aria-label', 'Background mode')
+  const box = document.createElement('div')
+  box.className = 'bg-mode-box'
+  const title = document.createElement('p')
+  title.className = 'bg-mode-title'
+  title.textContent = 'Tap the video to start'
+  const hint = document.createElement('p')
+  hint.className = 'bg-mode-hint'
+  hint.textContent = 'It opens in iPhone’s player. Swipe home and it keeps playing in a small window, even with the screen off.'
+  const frame = document.createElement('div')
+  frame.className = 'bg-mode-frame'
+  const cancel = document.createElement('button')
+  cancel.className = 'bg-mode-cancel'
+  cancel.textContent = 'Cancel'
+  cancel.onclick = () => void leaveBackgroundMode()
+  box.append(title, hint, frame, cancel)
+  panel.append(box)
+  document.body.append(panel)
+  return frame
+}
 
 /**
  * Back from background mode: the normal player again, same song, same spot.
@@ -104,6 +125,7 @@ async function leaveBackgroundMode(fallbackAt?: number) {
   try {
     st({ videoStarted: false, buffering: false, isPlaying: false })
     const p = await rebuildPlayer(true)
+    document.querySelector('.bg-mode')?.remove()
     if (id && getMode() === 'yt') p?.cueVideoById({ videoId: id, startSeconds: at })
   } finally {
     switching = false
@@ -172,6 +194,8 @@ const ytListener = {
     if (state === YT_STATE.ENDED) get().next(true)
     else if (state === YT_STATE.PLAYING) {
       st({ buffering: false, isPlaying: true, videoStarted: true, duration: totalTime(get().duration) })
+      // Background mode started: the panel steps aside (the video must stay on the page).
+      if (!isInline()) document.querySelector('.bg-mode')?.classList.add('is-live')
       // Remember the video that worked; it syncs, so every device starts this song without searching.
       const t = get().current()
       if (t && !t.videoId && variant === 'original' && originalId && get().ytMatches[t.id] !== originalId) {

@@ -706,3 +706,71 @@
     max-height: calc(100dvh - env(safe-area-inset-top) - 12px);
   }
 }
+
+/* Background mode (iPhone): the video waits here for a tap, then steps aside. */
+.bg-mode {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(0, 0, 0, 0.72);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+.bg-mode-box {
+  width: min(420px, 100%);
+  display: grid;
+  gap: 10px;
+  padding: 18px;
+  border-radius: 20px;
+  background: rgba(24, 24, 28, 0.96);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  text-align: center;
+}
+.bg-mode-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+}
+.bg-mode-hint {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.4;
+  opacity: 0.7;
+}
+.bg-mode-frame {
+  aspect-ratio: 16 / 9;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #000;
+}
+.bg-mode-frame iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+.bg-mode-cancel {
+  justify-self: center;
+  padding: 8px 18px;
+  border-radius: 999px;
+  border: 0;
+  background: rgba(255, 255, 255, 0.1);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+/* Playing: keep the video on the page (it must stay to keep playing), out of the way. */
+.bg-mode.is-live {
+  inset: auto auto 0 0;
+  width: 2px;
+  height: 2px;
+  padding: 0;
+  overflow: hidden;
+  opacity: 0.01;
+  pointer-events: none;
+  background: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
