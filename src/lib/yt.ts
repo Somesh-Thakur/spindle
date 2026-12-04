@@ -28,6 +28,33 @@ function loadApi(): Promise<any> {
   })
 }
 
+const POP_KEY = 'spindle:ios-pop-out'
+
+/**
+ * "Keep playing when you leave" on iPhone (opt-in, Settings → Playback). The
+ * video then opens in iPhone's own full-screen player instead of inside the
+ * page; from there, going to the home screen turns it into a floating
+ * picture-in-picture window that keeps playing. The page itself can't do this:
+ * the player lives in YouTube's frame. Read once, when the player is made, so
+ * changing it reloads the app.
+ */
+export const popOutOn = () => {
+  try {
+    return localStorage.getItem(POP_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+export function setPopOut(on: boolean) {
+  try {
+    if (on) localStorage.setItem(POP_KEY, '1')
+    else localStorage.removeItem(POP_KEY)
+  } catch {
+    /* fine for this visit */
+  }
+  location.reload()
+}
+
 /** Creates the single player inside `#yt-player` (rendered by VideoDock). */
 export function ytPlayer(listener: Listener): Promise<any> {
   ready ??= loadApi().then(
@@ -39,7 +66,7 @@ export function ytPlayer(listener: Listener): Promise<any> {
           host: 'https://www.youtube.com',
           width: '100%',
           height: '100%',
-          playerVars: { autoplay: 1, controls: 0, disablekb: 1, modestbranding: 1, playsinline: 1, rel: 0, iv_load_policy: 3, fs: 0 },
+          playerVars: { autoplay: 1, controls: 0, disablekb: 1, modestbranding: 1, playsinline: popOutOn() ? 0 : 1, rel: 0, iv_load_policy: 3, fs: popOutOn() ? 1 : 0 },
           events: {
             onReady: () => {
               listener.onReady()

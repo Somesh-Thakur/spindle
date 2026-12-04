@@ -19,6 +19,7 @@ import { changePassword, deleteAccount, displayName, signOut, syncAgain, updateN
 import { usePlayer } from '../store/player'
 import { at } from '../lib/site'
 import { installNow, openInstallGuide, platform, useInstall } from '../lib/install'
+import { popOutOn, setPopOut } from '../lib/yt'
 
 const flag = (code: string) => `https://flagcdn.com/w40/${code}.png`
 
@@ -521,6 +522,14 @@ function PlaybackSection() {
       <Row title="Show music videos" sub="Full songs play from YouTube. Turn this off to keep the video out of sight everywhere.">
         <Switch on={!videoHidden} onChange={(v) => set({ videoHidden: !v })} label="Show music videos" />
       </Row>
+      {platform === 'ios' && (
+        <Row
+          title="Keep playing when you leave (test)"
+          sub="Full songs open in iPhone’s own video player. Swipe home and it shrinks to a floating window that keeps playing while you use other apps. Doesn’t work with the screen locked. Spindle reloads when you change this."
+        >
+          <Switch on={popOutOn()} onChange={setPopOut} label="Keep playing when you leave" />
+        </Row>
+      )}
       <Row title="Open the full player on the video" sub="Instead of the record player, when a video is available.">
         <Switch on={videoView} onChange={(v) => set({ videoView: v, ...(v ? { videoHidden: false } : {}) })} label="Open on the video" />
       </Row>
