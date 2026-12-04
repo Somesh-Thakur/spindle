@@ -65,28 +65,49 @@ async function playVideo(id: string, autoplay: boolean, start = 0) {
  * player, from the same spot, so it can float and keep playing after you leave.
  */
 export async function enterBackgroundMode() {
-  if (getMode() !== 'yt' || !isInline()) return false
+  if (getMode() !== 'yt' || !isInline() || switching) return false
   const id = yt.get()?.getVideoData?.()?.video_id as string | undefined
   if (!id) return false
   const at = currentTime()
-  st({ videoStarted: false })
-  const p = await rebuildPlayer(false)
-  p?.loadVideoById({ videoId: id, startSeconds: at })
+  switching = true
+  try {
+    st({ videoStarted: false })
+    const p = await rebuildPlayer(false)
+    p?.loadVideoById({ videoId: id, startSeconds: at })
+  } finally {
+    switching = false
+  }
+  // A brand-new player may not be allowed to start on its own (iPhone wants a
+  // tap). If it hasn't started soon, go back to the normal player rather than
+  // sit there loading.
+  setTimeout(() => {
+    if (!isInline() && yt.get()?.getPlayerState?.() !== YT_STATE.PLAYING) {
+      void leaveBackgroundMode(at)
+      toast('Background mode didn’t start. Tap play to carry on.')
+    }
+  }, 3500)
   return true
 }
 
-/** Back from background mode: the normal player again, same song, same spot. */
-async function leaveBackgroundMode() {
-  if (isInline()) return
+let switching = false
+
+/**
+ * Back from background mode: the normal player again, same song, same spot.
+ * It comes back paused: a new player can't always start without a tap, and a
+ * paused song is better than one stuck loading.
+ */
+async function leaveBackgroundMode(fallbackAt?: number) {
+  if (isInline() || switching) return
   const id = yt.get()?.getVideoData?.()?.video_id as string | undefined
-  const at = currentTime()
-  const playing = get().isPlaying
-  st({ videoStarted: false })
-  const p = await rebuildPlayer(true)
-  if (!id || getMode() !== 'yt') return
-  const opts = { videoId: id, startSeconds: at }
-  if (playing) p?.loadVideoById(opts)
-  else p?.cueVideoById(opts)
+  const at = currentTime() || fallbackAt || 0
+  switching = true
+  try {
+    st({ videoStarted: false, buffering: false, isPlaying: false })
+    const p = await rebuildPlayer(true)
+    if (id && getMode() === 'yt') p?.cueVideoById({ videoId: id, startSeconds: at })
+  } finally {
+    switching = false
+  }
 }
 
 // Coming back to Spindle ends background mode.
