@@ -4,6 +4,16 @@ Every update to [Spindle](https://spindle.someshthakur.tech/), what went wrong a
 
 <!-- Written by `npm run devlog` from src/lib/devlog.json. Edit that file, not this one. -->
 
+## Background mode on iPhone
+
+*4 December 2026 · ✨ Feature*
+
+Full songs can now keep playing after you leave Spindle on iPhone, in a small floating window, even with the screen off.
+
+**What went wrong:** On iPhone, full songs stopped as soon as you went to the home screen or locked the phone, because they play in YouTube's player inside the page.
+
+**How it was fixed:** In the full player, tap the Background mode button, then tap the video. It opens in iPhone's own player from the same spot. Swipe home and it keeps playing in a small window, and moves on to the next song by itself. Come back to Spindle and you are in the normal player again, paused where you left off. The lock screen shows play, pause and skip 10 seconds; next and previous are not available there yet.
+
 ## Shared playlists, with notes on songs
 
 *4 December 2026 · ✨ Feature*
