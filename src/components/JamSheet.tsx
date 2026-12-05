@@ -131,7 +131,7 @@ function JamBody() {
         {people.map((p) => (
           <li key={p.user_id} className={p.online ? 'is-on' : ''}>
             <Initials name={p.name} size={34} />
-            <span>{p.name}</span>
+            <span className="jam-name">{p.name}</span>
             {p.host && (
               <em>
                 <Crown size={13} /> Host
