@@ -208,3 +208,5 @@
 .jam-switch strong { font-size: 14px; }
 .jam-switch small { font-size: 12.5px; color: var(--text-2); }
 .jam-switch input { width: 20px; height: 20px; accent-color: #ff3b5c; flex: none; }
+button.lib-jam { border: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.lib-jam .lib-liked-art { background: linear-gradient(135deg, #ff3b5c, #8b5cf6); }

@@ -210,6 +210,7 @@ function onMessage(m: Envelope) {
   }
   // A guest listens to the host only.
   if (role !== 'guest' || m.from !== host) return
+  heardAt = Date.now()
   if (m.type === 'state') {
     shared = (m.q ?? []).slice(0, 60)
     last = { trackId: shared[0]?.id ?? null, playing: m.playing, t: m.t, receivedAt: Date.now() }
@@ -257,6 +258,26 @@ let applying = false
 /** The guest's own queue from before joining, put back when they leave. */
 let before: { queue: Track[]; order: number[]; pos: number } | null = null
 let stuckTimer: ReturnType<typeof setTimeout> | undefined
+/** When the host was last heard from (a guest). */
+let heardAt = 0
+/** This guest's player has started at least once in this Jam: song changes play on their own after that. */
+let startedOnce = false
+
+/**
+ * Check the Jam is still going. A guest who missed the "ended" message (phone
+ * locked, app in the background) would otherwise send every song they pick to
+ * a Jam that's gone, and hear nothing.
+ */
+async function checkStillOn() {
+  const { id } = useJam.getState()
+  if (!id) return
+  try {
+    const j = await rpc<{ id: string } | null>('jam_current')
+    if (useJam.getState().id === id && (!j || j.id !== id)) finish('The Jam has ended.')
+  } catch {
+    /* offline: try again later */
+  }
+}
 
 function quietly(fn: () => void) {
   applying = true
@@ -332,7 +353,9 @@ function watchStart() {
     const j = useJam.getState()
     if (j.role !== 'guest' || !j.following || !s.isPlaying) return
     const started = getMode() !== 'none' && (getMode() !== 'yt' || s.videoStarted) && currentTime() > 0.3
-    if (started) return
+    if (started) return void (startedOnce = true)
+    // Started before: this is only a slow load, not a phone refusing to play.
+    if (startedOnce) return
     quietly(() => usePlayer.getState().setPlaying(false))
     useJam.setState({ following: false })
   }, 7000)
@@ -348,6 +371,8 @@ function begin(id: string, code: string | null, host: string) {
   }
   shared = []
   last = { trackId: null, playing: false, t: 0, receivedAt: 0 }
+  heardAt = Date.now()
+  startedOnce = false
   jamGate.guest = role === 'guest'
   // A guest starts waiting for their tap to listen.
   useJam.setState({ id, code, host, role, people: [], following: role === 'host', song: null, control: true })
@@ -398,7 +423,7 @@ function finish(message: string | null) {
   clearTimeout(stuckTimer)
   disconnect()
   jamGate.guest = false
-  useJam.setState({ id: null, code: null, host: null, role: null, people: [], following: true, song: null })
+  useJam.setState({ id: null, code: null, host: null, role: null, people: [], following: true, song: null, open: false })
   if (wasGuest) {
     // Back to the listener's own music, paused.
     const b = before
@@ -486,8 +511,20 @@ if (supabase) {
     if (j.role === 'host') {
       const s = usePlayer.getState()
       send({ type: 'tick', id: s.current()?.id ?? null, playing: s.isPlaying, t: position() })
-    } else if (j.role === 'guest' && last.receivedAt) follow()
+    } else if (j.role === 'guest') {
+      if (last.receivedAt) follow()
+      // Nothing from the host for a while: is the Jam still going?
+      if (Date.now() - heardAt > 20_000) {
+        heardAt = Date.now()
+        void checkStillOn()
+      }
+    }
   }, 3000)
+
+  // Back in the app: the Jam may have ended meanwhile.
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && useJam.getState().role === 'guest') void checkStillOn()
+  })
 
   const allowed = () => {
     if (useJam.getState().control) return true
@@ -507,6 +544,7 @@ if (supabase) {
     }
   }
   jamGate.add = (tracks) => {
+    void checkStillOn()
     send({ type: 'add', tracks: tracks.map(slimTrack) })
     toast(tracks.length === 1 ? `Added ${tracks[0].title} to the Jam` : 'Added to the Jam')
   }

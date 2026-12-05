@@ -7,7 +7,7 @@ import { useId, useMemo } from 'react'
 
 const MARGIN = 2
 
-export function SpindleQr({ value, size = 240 }: { value: string; size?: number }) {
+export function SpindleQr({ value, size = 240, label = 'Sign-in code: scan it with Spindle on your phone' }: { value: string; size?: number; label?: string }) {
   const uid = useId().replace(/:/g, '')
   const qr = useMemo(() => QRCode.create(value, { errorCorrectionLevel: 'H' }), [value])
   const n = qr.modules.size
@@ -42,7 +42,7 @@ export function SpindleQr({ value, size = 240 }: { value: string; size?: number 
   }
 
   return (
-    <svg className="sq" viewBox={`0 0 ${total} ${total}`} width={size} height={size} role="img" aria-label="Sign-in code: scan it with Spindle on your phone">
+    <svg className="sq" viewBox={`0 0 ${total} ${total}`} width={size} height={size} role="img" aria-label={label}>
       <defs>
         <linearGradient id={`g${uid}`} x1="0" y1="0" x2={total} y2={total} gradientUnits="userSpaceOnUse">
           <stop offset="0" stopColor="#e3214a" />

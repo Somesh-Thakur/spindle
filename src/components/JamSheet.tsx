@@ -76,7 +76,7 @@ function JamBody() {
       {role === 'host' && (
         <div className="jam-share">
           <div className="jam-qr">
-            <SpindleQr value={url} size={160} />
+            <SpindleQr value={url} size={160} label="Jam code: scan it with a phone camera to join" />
           </div>
           <p className="jam-note">Friends scan this, or open the link, to listen with you.</p>
           <div className="fr-invite-actions">

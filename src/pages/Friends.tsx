@@ -232,7 +232,7 @@ function InviteCard() {
       <AnimatePresence>
         {qr && code && (
           <motion.div className="fr-qr" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }}>
-            <SpindleQr value={url} size={200} />
+            <SpindleQr value={url} size={200} label="Friend invite code: scan it with a phone camera" />
             <p>Ask your friend to scan this with their phone camera.</p>
           </motion.div>
         )}

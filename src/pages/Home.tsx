@@ -1,5 +1,6 @@
 import { useHistory } from '../lib/history'
-import { Play, Search, Users } from 'lucide-react'
+import { Play, Radio, Search, Users } from 'lucide-react'
+import { openJam } from '../lib/jam'
 import { useEffect } from 'react'
 import { MakeTile, MixTile, WrappedTile } from '../components/MixTile'
 import { ensureMixes, useMixes } from '../lib/mixes'
@@ -50,6 +51,9 @@ export function Home() {
           <div className="ph-hello-top">
             <h1>{greeting()}</h1>
             <span className="ph-hello-icons">
+              <button className="devlog-bell" onClick={openJam} aria-label="Jam: listen together">
+                <Radio size={19} />
+              </button>
               <Link to="/friends" className="devlog-bell" aria-label="Friends">
                 <Users size={19} />
               </Link>

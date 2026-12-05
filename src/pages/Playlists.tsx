@@ -1,5 +1,6 @@
 import { motion, Reorder, useDragControls } from 'framer-motion'
-import { ArrowDownToLine, ChartNoAxesColumn, Columns2, Headphones, Loader2, Sparkles, Download, GripVertical, Heart, LayoutGrid, List, Pause, Pencil, Play, Plus, Search, Settings, Share, Shuffle, Trash2, UserPlus, Users, X } from 'lucide-react'
+import { openJam, useJam } from '../lib/jam'
+import { ArrowDownToLine, ChartNoAxesColumn, Radio, Columns2, Headphones, Loader2, Sparkles, Download, GripVertical, Heart, LayoutGrid, List, Pause, Pencil, Play, Plus, Search, Settings, Share, Shuffle, Trash2, UserPlus, Users, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Artwork } from '../components/Artwork'
@@ -298,6 +299,7 @@ export function LibraryPage() {
   const collabs = useCollabs((s) => s.list)
   const signedIn = useAccount((s) => s.status === 'in')
   const [picker, setPicker] = useState(false)
+  const jamOn = useJam((s) => !!s.role)
 
   return (
     <div className="page">
@@ -324,6 +326,17 @@ export function LibraryPage() {
             <span className="lib-sub">{songs(likedList.length)}</span>
           </Link>
         </Reveal>
+        {signedIn && (
+          <Reveal i={1}>
+            <button className="lib-card lib-liked lib-jam" onClick={openJam} data-cursor="open">
+              <span className="lib-liked-art">
+                <Radio size={44} />
+              </span>
+              <span className="lib-name">Jam</span>
+              <span className="lib-sub">{jamOn ? 'You’re in a Jam' : 'Listen together with friends'}</span>
+            </button>
+          </Reveal>
+        )}
         <Reveal i={1}>
           <Link to="/downloads" className="lib-card lib-liked lib-downloads" data-cursor="open">
             <span className="lib-liked-art">
