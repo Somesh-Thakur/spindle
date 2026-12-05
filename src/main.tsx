@@ -25,6 +25,7 @@ import { startHistory } from './lib/history'
 import './lib/sync'
 import './lib/friends'
 import './lib/collab'
+import './lib/jam'
 import { usePlayer } from './store/player'
 // Fonts are bundled with the app (no requests to Google Fonts).
 import '@fontsource-variable/anybody/standard.css'

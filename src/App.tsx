@@ -55,6 +55,8 @@ import {
   FriendInvitePage,
   CollabPage,
   ShareSheet,
+  JamSheet,
+  JamInvitePage,
   StatsPage,
   WrappedPage,
   LinkDevicePage,
@@ -62,6 +64,8 @@ import {
 import { ScrollRoot } from './lib/scroll'
 import { codeFromPath, rememberShare, takeRememberedShare } from './lib/share'
 import { takePendingInvite } from './lib/friends'
+import { takePendingJam } from './lib/jam'
+import { JamPill } from './components/JamPill'
 import { useAccount } from './lib/sync'
 import { useCurrent, usePlayer } from './store/player'
 
@@ -134,6 +138,9 @@ function Shell() {
     // An invite to be friends, opened before signing in.
     const invite = takePendingInvite()
     if (invite && !location.hash.startsWith('#/friend/')) return nav(`/friend/${invite}`, { replace: true })
+    // A Jam link, opened before signing in.
+    const jam = takePendingJam()
+    if (jam && !location.hash.startsWith('#/jam/')) return nav(`/jam/${jam}`, { replace: true })
     const code = takeRememberedShare() ?? codeFromPath()
     if (!code) return
     history.replaceState(null, '', '/' + location.hash)
@@ -183,6 +190,7 @@ function Shell() {
               <Route path="/shared/:code" element={<SharedPage />} />
               <Route path="/friends" element={<FriendsPage />} />
               <Route path="/friend/:code" element={<FriendInvitePage />} />
+              <Route path="/jam/:code" element={<JamInvitePage />} />
               <Route path="/collab/:id" element={<CollabPage />} />
               <Route path="/settings" element={<SettingsPage />} />
               <Route path="/account" element={<SettingsPage />} />
@@ -217,9 +225,11 @@ function Shell() {
       <Suspense fallback={null}>
         <LyricsEditor />
         <ShareSheet />
+        <JamSheet />
       </Suspense>
       <InstallPrompt />
       <OfflinePill />
+      <JamPill />
       <Toasts />
       <WhatsNew />
       <CheckIn />

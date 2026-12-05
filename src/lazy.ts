@@ -46,6 +46,8 @@ export const FeedbackPage = named(() => import('./pages/Feedback'), 'FeedbackPag
 export const AdminPage = named(() => import('./pages/Admin'), 'AdminPage')
 
 export const ShareSheet = named(() => import('./components/ShareSheet'), 'ShareSheet')
+export const JamSheet = named(() => import('./components/JamSheet'), 'JamSheet')
+export const JamInvitePage = named(() => import('./components/JamSheet'), 'JamInvitePage')
 export const LyricsEditor = named(() => import('./components/LyricsEditor'), 'LyricsEditor')
 export const AuthGate = named(() => import('./components/AuthGate'), 'AuthGate')
 export const PublicShare = named<{ code: string; onSignIn: () => void }>(() => import('./components/PublicShare'), 'PublicShare')

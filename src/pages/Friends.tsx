@@ -1,7 +1,7 @@
 // Friends: invite by link or QR, see what friends are playing (if they share it),
 // remove or block. The invite page (#/friend/<code>) is here too.
 import { AnimatePresence, motion } from 'framer-motion'
-import { Ban, Check, Copy, Link2, Loader2, MoreHorizontal, Play, QrCode, Share2, UserMinus, UserPlus, Users } from 'lucide-react'
+import { Ban, Check, Copy, Link2, Loader2, MoreHorizontal, Play, QrCode, Radio, Share2, UserMinus, UserPlus, Users } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Initials } from '../components/Avatar'
@@ -10,6 +10,7 @@ import { toast } from '../components/Toast'
 import { artUrl } from '../lib/format'
 import { acceptInvite, block, inviteUrl, loadFriends, makeInvite, peekInvite, setSharing, unblock, unfriend, useFriends, type Friend } from '../lib/friends'
 import { updateName, useAccount } from '../lib/sync'
+import { openJam, useJam } from '../lib/jam'
 import { useAsync } from '../lib/useAsync'
 import { usePlayer } from '../store/player'
 
@@ -55,6 +56,7 @@ export function FriendsPage() {
       <p className="page-lede">See what your friends are playing and add their songs to your queue. Only friends you add can see you.</p>
 
       {!hasName && <NameCard />}
+      <JamCard />
       <InviteCard />
 
       {sharing === false && (
@@ -101,6 +103,26 @@ export function FriendsPage() {
           </ul>
         </details>
       )}
+    </div>
+  )
+}
+
+/** Listen together: start or open a Jam. */
+function JamCard() {
+  const role = useJam((s) => s.role)
+  const n = useJam((s) => s.people.filter((p) => p.online).length)
+  return (
+    <div className="fr-card fr-share">
+      <span className="fr-invite-icon">
+        <Radio size={20} />
+      </span>
+      <div>
+        <strong>{role ? `You’re in a Jam · ${n || 1} listening` : 'Listen together'}</strong>
+        <p>{role ? 'Open it to share the link or see who’s here.' : 'Start a Jam and send the link. Everyone hears the same song at the same time, and can add songs too.'}</p>
+      </div>
+      <button className="btn btn-primary" onClick={openJam}>
+        {role ? 'Open Jam' : 'Start a Jam'}
+      </button>
     </div>
   )
 }

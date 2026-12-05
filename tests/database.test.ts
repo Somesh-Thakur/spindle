@@ -252,6 +252,58 @@ describe('Spindle Connect', () => {
   })
 })
 
+describe('Jams', () => {
+  const sendOn = async (uid: string | null, topic: string) => {
+    await db.query(`select set_config('realtime.topic', $1, false)`, [topic])
+    return as(uid, `insert into realtime.messages values ($1, 'broadcast', '{}')`, [topic])
+  }
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const call = async (uid: string | null, q: string, params: unknown[] = []): Promise<any> => (await as<{ r: unknown }>(uid, `select ${q} as r`, params))[0].r
+
+  it('lets members, and only members, use the Jam channel', async () => {
+    const jam = await call(ME, 'public.jam_start()')
+    const topic = `jam:${jam.id}`
+    await expect(sendOn(ME, topic)).resolves.toBeDefined()
+    await expect(sendOn(YOU, topic)).rejects.toThrow(/row-level security/)
+    expect((await call(YOU, 'public.jam_peek($1)', [jam.code])).status).toBe('ok')
+    expect((await call(YOU, 'public.jam_join($1)', [jam.code])).id).toBe(jam.id)
+    await expect(sendOn(YOU, topic)).resolves.toBeDefined()
+    await expect(sendOn(ADMIN, topic)).rejects.toThrow(/row-level security/)
+    await expect(sendOn(null, topic)).rejects.toThrow()
+    // Connect is untouched, and odd topics are a plain no.
+    await expect(sendOn(ME, `connect:${ME}`)).resolves.toBeDefined()
+    await expect(sendOn(YOU, 'jam:not-a-uuid')).rejects.toThrow(/row-level security/)
+    const people = await as<{ name: string; host: boolean }>(YOU, 'select * from public.jam_people($1)', [jam.id])
+    expect(people).toHaveLength(2)
+    expect(people[0].host).toBe(true)
+    expect(JSON.stringify(people)).not.toContain('example.com')
+    expect(await as(ADMIN, 'select * from public.jam_people($1)', [jam.id])).toHaveLength(0)
+    expect((await call(YOU, 'public.jam_current()')).id).toBe(jam.id)
+    await expect(as(YOU, 'select * from public.jams')).rejects.toThrow()
+  })
+
+  it('ends for everyone when the host leaves, and ended Jams can’t be joined', async () => {
+    const jam = await call(ME, 'public.jam_start()')
+    await call(YOU, 'public.jam_join($1)', [jam.code])
+    await as(ME, 'select public.jam_leave($1)', [jam.id])
+    await expect(sendOn(YOU, `jam:${jam.id}`)).rejects.toThrow(/row-level security/)
+    expect((await call(ADMIN, 'public.jam_peek($1)', [jam.code])).status).toBe('ended')
+    await expect(as(ADMIN, 'select public.jam_join($1)', [jam.code])).rejects.toThrow(/ended/)
+    expect(await call(YOU, 'public.jam_current()')).toBeNull()
+  })
+
+  it('one Jam at a time, and blocked people can’t join', async () => {
+    const first = await call(ME, 'public.jam_start()')
+    const second = await call(ME, 'public.jam_start()')
+    expect((await call(null, 'public.jam_peek($1)', [first.code])).status).toBe('ended')
+    await as(ME, 'select public.block_user($1)', [ADMIN])
+    expect((await call(ADMIN, 'public.jam_peek($1)', [second.code])).status).toBe('blocked')
+    await expect(as(ADMIN, 'select public.jam_join($1)', [second.code])).rejects.toThrow(/can’t join/)
+    await as(ME, 'select public.unblock_user($1)', [ADMIN])
+    await expect(as(null, 'select public.jam_join($1)', [second.code])).rejects.toThrow()
+  })
+})
+
 describe('testers', () => {
   it('keeps tester emails private and shows only counts', async () => {
     await db.exec(`insert into public.testers (user_id, login, name, email) values ('${YOU}', 'you-123', 'You', 'you@example.com')`)

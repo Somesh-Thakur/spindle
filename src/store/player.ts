@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { jamGate } from '../lib/jamGate'
 import { persist, type PersistStorage } from 'zustand/middleware'
 import { defaultCountry } from '../api/itunes'
 import { safeJSONStorage, storeSafely } from '../lib/cache'
@@ -238,6 +239,8 @@ export const usePlayer = create<PlayerState>()(
 
       playList: (tracks, start = 0, source = '', added = []) => {
         if (!tracks.length) return
+        // A Jam guest's pick goes into the Jam's queue.
+        if (jamGate.guest) return jamGate.add([tracks[start] ?? tracks[0]])
         const order = get().shuffle ? shuffled(tracks.length, start) : linear(tracks.length)
         set({
           queue: tracks,
@@ -273,17 +276,23 @@ export const usePlayer = create<PlayerState>()(
         set({ order: order.filter((_, i) => i !== orderPos) })
       },
       playNext: (t) => {
+        if (jamGate.guest) return jamGate.add([t])
         const { queue, order, pos } = get()
         if (!queue.length) return get().playTrack(t)
         const idx = queue.length
         set({ queue: [...queue, t], order: [...order.slice(0, pos + 1), idx, ...order.slice(pos + 1)] })
       },
       addToQueue: (t) => {
+        if (jamGate.guest) return jamGate.add([t])
         const { queue, order } = get()
         if (!queue.length) return get().playTrack(t)
         set({ queue: [...queue, t], order: [...order, queue.length] })
       },
       jumpTo: (p) => {
+        if (jamGate.guest) {
+          const t = get().queue[get().order[p]]
+          return t && jamGate.goto(t.id)
+        }
         set({ pos: p, isPlaying: true, currentTime: 0 })
         remember(get().current())
       },
@@ -293,6 +302,8 @@ export const usePlayer = create<PlayerState>()(
         set({ isPlaying: !get().isPlaying })
       },
       next: (auto = false) => {
+        // A guest's song can end a moment before the host's: wait for the host.
+        if (jamGate.guest) return auto ? undefined : jamGate.skip(1)
         const { pos, order, repeat } = get()
         if (auto && repeat === 'one') return set({ currentTime: 0, isPlaying: true, replayNonce: Date.now() })
         if (pos + 1 < order.length) set({ pos: pos + 1, isPlaying: true, currentTime: 0 })
@@ -302,6 +313,7 @@ export const usePlayer = create<PlayerState>()(
         remember(get().current())
       },
       prev: () => {
+        if (jamGate.guest) return jamGate.skip(-1)
         const { pos, currentTime } = get()
         if (currentTime > 3 || pos === 0) {
           set({ currentTime: 0, replayNonce: Date.now() })

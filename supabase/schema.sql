@@ -1280,3 +1280,156 @@ begin
 exception when duplicate_object then null;
 end
 $$;
+
+-- ---------- Jams (src/lib/jam.ts) ----------
+-- Listen together: one listener hosts, anyone signed in with the Jam link can
+-- join, and everyone's own player follows the host's. Members talk on a private
+-- realtime channel "jam:<jam id>" that only they can use. A Jam ends when the
+-- host ends it or leaves, or after 12 hours. Names come from profiles, never emails.
+create table if not exists public.jams (
+  id uuid primary key default gen_random_uuid(),
+  code text not null unique,
+  host uuid not null references auth.users (id) on delete cascade,
+  created_at timestamptz not null default now(),
+  ends_at timestamptz not null default now() + interval '12 hours',
+  ended_at timestamptz
+);
+create index if not exists jams_host on public.jams (host, created_at);
+create table if not exists public.jam_members (
+  jam_id uuid not null references public.jams (id) on delete cascade,
+  user_id uuid not null references auth.users (id) on delete cascade,
+  joined_at timestamptz not null default now(),
+  primary key (jam_id, user_id)
+);
+create index if not exists jam_members_user on public.jam_members (user_id);
+alter table public.jams enable row level security; -- no policies: used through the functions below
+alter table public.jam_members enable row level security;
+revoke all on public.jams, public.jam_members from anon, authenticated;
+
+-- Whether the listener may use a realtime topic as a member of a Jam that's still
+-- going. Any other topic (Connect's included) is simply no, never an error.
+create or replace function public.jam_topic_ok(p_topic text) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select coalesce(auth.uid() is not null
+    and p_topic ~ '^jam:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+    and exists (
+      select 1 from public.jams j join public.jam_members m on m.jam_id = j.id
+      where j.id = (case when p_topic ~ '^jam:[0-9a-f-]{36}$' then substr(p_topic, 5)::uuid end)
+        and m.user_id = auth.uid() and j.ended_at is null and j.ends_at > now()
+    ), false)
+$$;
+revoke execute on function public.jam_topic_ok(text) from public, anon;
+grant execute on function public.jam_topic_ok(text) to authenticated;
+
+drop policy if exists "jam: members read" on realtime.messages;
+create policy "jam: members read" on realtime.messages for select to authenticated
+  using (public.jam_topic_ok(realtime.topic()));
+drop policy if exists "jam: members send" on realtime.messages;
+create policy "jam: members send" on realtime.messages for insert to authenticated
+  with check (public.jam_topic_ok(realtime.topic()));
+
+-- End the Jams a listener hosts and take them out of any they joined: one Jam at a time.
+create or replace function public.jam_clear(p_user uuid) returns void
+language sql security definer set search_path = '' as $$
+  update public.jams set ended_at = now() where host = p_user and ended_at is null;
+  delete from public.jam_members m using public.jams j where j.id = m.jam_id and m.user_id = p_user and j.host <> p_user;
+$$;
+revoke execute on function public.jam_clear(uuid) from public, anon, authenticated;
+
+-- Start a Jam (ending any other the listener is in). Returns its id and link code.
+create or replace function public.jam_start() returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_id uuid;
+  v_code text;
+begin
+  if auth.uid() is null then raise exception 'not signed in'; end if;
+  if (select count(*) from public.jams where host = auth.uid() and created_at > now() - interval '1 day') >= 30 then
+    raise exception 'Too many Jams today. Try again tomorrow.';
+  end if;
+  perform public.jam_clear(auth.uid());
+  delete from public.jams where host = auth.uid() and created_at < now() - interval '7 days';
+  v_code := substr(replace(gen_random_uuid()::text, '-', ''), 1, 10);
+  insert into public.jams (code, host) values (v_code, auth.uid()) returning id into v_id;
+  insert into public.jam_members (jam_id, user_id) values (v_id, auth.uid());
+  return jsonb_build_object('id', v_id, 'code', v_code);
+end $$;
+
+-- Who's hosting a Jam link, and whether it can be joined. Visitors may look too,
+-- so the link can say whose Jam it is before they sign in.
+create or replace function public.jam_peek(p_code text) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare
+  j public.jams;
+  v_name text;
+begin
+  select * into j from public.jams where code = p_code;
+  if not found then return jsonb_build_object('status', 'missing'); end if;
+  select name into v_name from public.profiles where user_id = j.host;
+  return jsonb_build_object(
+    'name', coalesce(nullif(v_name, ''), 'A Spindle listener'),
+    'count', (select count(*) from public.jam_members where jam_id = j.id),
+    'status', case
+      when j.ended_at is not null or j.ends_at < now() then 'ended'
+      when auth.uid() = j.host then 'self'
+      when auth.uid() is not null and exists (select 1 from public.jam_members where jam_id = j.id and user_id = auth.uid()) then 'member'
+      when auth.uid() is not null and public.blocked_between(auth.uid(), j.host) then 'blocked'
+      when (select count(*) from public.jam_members where jam_id = j.id) >= 20 then 'full'
+      else 'ok' end);
+end $$;
+
+-- Join a Jam by its link code (leaving any other). Returns its id and host.
+create or replace function public.jam_join(p_code text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare
+  j public.jams;
+  me uuid := auth.uid();
+begin
+  if me is null then raise exception 'not signed in'; end if;
+  select * into j from public.jams where code = p_code for update;
+  if not found then raise exception 'This Jam link isn’t right. Ask for a new one.'; end if;
+  if j.ended_at is not null or j.ends_at < now() then raise exception 'This Jam has ended.'; end if;
+  if exists (select 1 from public.jam_members where jam_id = j.id and user_id = me) then
+    return jsonb_build_object('id', j.id, 'host', j.host);
+  end if;
+  if public.blocked_between(me, j.host) then raise exception 'You can’t join this Jam.'; end if;
+  if (select count(*) from public.jam_members where jam_id = j.id) >= 20 then raise exception 'This Jam is full (20 people).'; end if;
+  perform public.jam_clear(me);
+  insert into public.jam_members (jam_id, user_id) values (j.id, me);
+  return jsonb_build_object('id', j.id, 'host', j.host);
+end $$;
+
+-- Leave a Jam. The host leaving ends it for everyone.
+create or replace function public.jam_leave(p_id uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if auth.uid() is null then raise exception 'not signed in'; end if;
+  update public.jams set ended_at = now() where id = p_id and host = auth.uid() and ended_at is null;
+  delete from public.jam_members where jam_id = p_id and user_id = auth.uid();
+end $$;
+
+-- The listener's Jam that's still going, if any (to pick up again after a reload).
+create or replace function public.jam_current() returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select jsonb_build_object('id', j.id, 'code', j.code, 'host', j.host)
+  from public.jams j join public.jam_members m on m.jam_id = j.id
+  where m.user_id = auth.uid() and j.ended_at is null and j.ends_at > now()
+  order by m.joined_at desc limit 1
+$$;
+
+-- Everyone in a Jam, by name. Members only.
+create or replace function public.jam_people(p_id uuid)
+returns table (user_id uuid, name text, host boolean)
+language sql stable security definer set search_path = '' as $$
+  select m.user_id, coalesce(nullif(p.name, ''), 'A Spindle listener'), m.user_id = j.host
+  from public.jams j
+  join public.jam_members m on m.jam_id = j.id
+  left join public.profiles p on p.user_id = m.user_id
+  where j.id = p_id and exists (select 1 from public.jam_members me where me.jam_id = p_id and me.user_id = auth.uid())
+  order by m.user_id = j.host desc, m.joined_at
+$$;
+
+revoke execute on function public.jam_start(), public.jam_join(text), public.jam_leave(uuid), public.jam_current(), public.jam_people(uuid) from public, anon;
+grant execute on function public.jam_start(), public.jam_join(text), public.jam_leave(uuid), public.jam_current(), public.jam_people(uuid) to authenticated;
+revoke execute on function public.jam_peek(text) from public;
+grant execute on function public.jam_peek(text) to anon, authenticated;

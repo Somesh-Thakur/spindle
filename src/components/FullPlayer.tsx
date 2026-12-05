@@ -1,6 +1,6 @@
 import { ConnectButton } from './Connect'
 import { AnimatePresence, motion, useDragControls } from 'framer-motion'
-import { ChevronDown, Disc3, Eye, EyeOff, Heart, ListMusic, Mic2, Captions, MonitorPlay, Video, Share, PictureInPicture2 } from 'lucide-react'
+import { ChevronDown, Disc3, Eye, EyeOff, Heart, ListMusic, Mic2, Captions, MonitorPlay, Video, Share, PictureInPicture2, Radio } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { trackArt, year } from '../lib/format'
 import { useIsPhone } from '../lib/useIsPhone'
@@ -17,6 +17,7 @@ import { TrackMenu } from './TrackRow'
 import { enterBackgroundMode } from './AudioEngine'
 import { toast } from './Toast'
 import { platform } from '../lib/install'
+import { openJam, useJam } from '../lib/jam'
 
 export function FullPlayer() {
   const open = usePlayer((s) => s.fullOpen)
@@ -37,6 +38,7 @@ export function useVideoInSlot() {
 const ease = [0.2, 0.8, 0.2, 1] as const
 
 function Sheet() {
+  const jamOn = useJam((s) => !!s.role)
   const track = useCurrent()!
   const isPlaying = usePlayer((s) => s.isPlaying)
   const mode = usePlayer((s) => s.mode)
@@ -165,6 +167,11 @@ function Sheet() {
                 <button className="ctl ctl-minor" onClick={() => openShare(trackShare(track))} aria-label="Share song">
                   <Share size={19} />
                 </button>
+                {!isSpeakerApp && (
+                  <button className={`ctl ctl-minor ${jamOn ? 'is-on' : ''}`} onClick={openJam} aria-label="Jam: listen together" title="Jam">
+                    <Radio size={19} />
+                  </button>
+                )}
                 {mode === 'yt' && platform === 'ios' && (
                   <button
                     className="ctl ctl-minor"

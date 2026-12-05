@@ -2,6 +2,7 @@
 // so it never stops, like Spotify's Autoplay and YouTube Music's radio. The
 // songs are fetched while the last one plays, so the change is seamless.
 import { usePlayer } from '../store/player'
+import { jamGate } from './jamGate'
 import { recommend } from './recommend'
 
 const BATCH = 10
@@ -13,7 +14,7 @@ export function startAutoplay() {
   if (running) return
   running = true
   usePlayer.subscribe((s) => {
-    if (!s.autoplay || s.repeat !== 'off' || !s.queue.length) return
+    if (!s.autoplay || s.repeat !== 'off' || !s.queue.length || jamGate.guest) return
     // Only on the last song, once per queue length (so a failed lookup doesn't loop).
     if (s.pos < s.order.length - 1 || busyFor === s.order.length) return
     busyFor = s.order.length
