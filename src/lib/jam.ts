@@ -37,18 +37,27 @@ interface JamState {
   following: boolean
   /** What the host is playing (for a guest's "Tap to listen"). */
   song: Track | null
+  /** Guests may play, pause, skip and move the timeline (the host's switch; adding songs is always allowed). */
+  control: boolean
   /** The Jam sheet is open. */
   open: boolean
   busy: boolean
 }
 
-export const useJam = create<JamState>(() => ({ id: null, code: null, host: null, role: null, people: [], following: true, song: null, open: false, busy: false }))
+export const useJam = create<JamState>(() => ({ id: null, code: null, host: null, role: null, people: [], following: true, song: null, control: true, open: false, busy: false }))
 
 /** Open the Jam panel, starting a Jam first if you're not in one: one tap. */
 export function openJam() {
   useJam.setState({ open: true })
   const { role, busy } = useJam.getState()
   if (!role && !busy && supabase && useAccount.getState().status === 'in') void startJam().catch((e) => toast((e as Error).message))
+}
+
+/** The host's switch: let guests play, pause, skip and move the timeline. */
+export function setGuestControl(on: boolean) {
+  if (useJam.getState().role !== 'host') return
+  useJam.setState({ control: on })
+  sendState()
 }
 
 /** A guest's tap: start playing, in step with the host. (A tap, so phones allow the sound.) */
@@ -65,7 +74,8 @@ const ORIGIN = import.meta.env.VITE_VERCEL_ENV === 'preview' ? location.origin :
 export const jamUrl = (code: string) => `${ORIGIN}/#/jam/${code}`
 
 type Msg =
-  | { type: 'state'; q: Track[]; playing: boolean; t: number }
+  | { type: 'state'; q: Track[]; playing: boolean; t: number; control: boolean }
+  | { type: 'play'; playing: boolean }
   | { type: 'tick'; id: string | null; playing: boolean; t: number; jump?: boolean }
   | { type: 'seek'; t: number }
   | { type: 'hello' }
@@ -161,7 +171,12 @@ function onMessage(m: Envelope) {
   }
   if (role === 'host') {
     const p = usePlayer.getState()
+    // With guest control off, guests can only add songs.
+    if (!useJam.getState().control && (m.type === 'skip' || m.type === 'seek' || m.type === 'goto' || m.type === 'play')) return
     switch (m.type) {
+      case 'play':
+        p.setPlaying(!!m.playing)
+        break
       case 'hello':
         sendState()
         void loadPeople()
@@ -198,7 +213,7 @@ function onMessage(m: Envelope) {
   if (m.type === 'state') {
     shared = (m.q ?? []).slice(0, 60)
     last = { trackId: shared[0]?.id ?? null, playing: m.playing, t: m.t, receivedAt: Date.now() }
-    useJam.setState({ song: shared[0] ?? null })
+    useJam.setState({ song: shared[0] ?? null, control: m.control !== false })
     follow()
   } else if (m.type === 'tick') {
     if (m.id !== last.trackId) return send({ type: 'hello' }) // missed a change: ask again
@@ -219,7 +234,7 @@ function sendState() {
     .filter(Boolean)
     .map(slimTrack)
     .filter((t) => JSON.stringify(t).length <= 2400)
-  send({ type: 'state', q, playing: s.isPlaying && q.length > 0, t: position() })
+  send({ type: 'state', q, playing: s.isPlaying && q.length > 0, t: position(), control: useJam.getState().control })
 }
 
 function sendJump(t: number) {
@@ -335,7 +350,7 @@ function begin(id: string, code: string | null, host: string) {
   last = { trackId: null, playing: false, t: 0, receivedAt: 0 }
   jamGate.guest = role === 'guest'
   // A guest starts waiting for their tap to listen.
-  useJam.setState({ id, code, host, role, people: [], following: role === 'host', song: null })
+  useJam.setState({ id, code, host, role, people: [], following: role === 'host', song: null, control: true })
   connect(id)
 }
 
@@ -446,10 +461,22 @@ if (supabase) {
       timer = setTimeout(sendState, 150)
       return
     }
-    // A guest pressing pause stops following; pressing play catches up.
+    // A guest pressing play or pause.
     if (j.role === 'guest' && !applying && s.isPlaying !== prev.isPlaying) {
-      useJam.setState({ following: s.isPlaying })
-      if (s.isPlaying) follow()
+      if (!j.following) {
+        // Not listening yet (or paused alone): play joins in, in step.
+        if (s.isPlaying) {
+          useJam.setState({ following: true })
+          follow()
+        }
+      } else if (j.control) {
+        // Play and pause are for everyone.
+        last = { ...last, playing: s.isPlaying, t: position(), receivedAt: Date.now() }
+        send({ type: 'play', playing: s.isPlaying })
+      } else if (!s.isPlaying) {
+        // Guest control is off: pausing is just for this device.
+        useJam.setState({ following: false })
+      }
     }
   })
 
@@ -462,12 +489,17 @@ if (supabase) {
     } else if (j.role === 'guest' && last.receivedAt) follow()
   }, 3000)
 
-  jamGate.skip = (dir) => send({ type: 'skip', dir })
-  jamGate.goto = (id) => send({ type: 'goto', id })
+  const allowed = () => {
+    if (useJam.getState().control) return true
+    toast('The host has turned off guest control. You can still add songs.')
+    return false
+  }
+  jamGate.skip = (dir) => allowed() && send({ type: 'skip', dir })
+  jamGate.goto = (id) => allowed() && send({ type: 'goto', id })
   jamGate.seeked = (t) => {
     const { role } = useJam.getState()
     if (role === 'host') sendJump(t)
-    else if (role === 'guest') {
+    else if (role === 'guest' && allowed()) {
       // Ask the host to jump; meanwhile don't pull this device back.
       lastSeekAt = Date.now()
       last = { ...last, t, receivedAt: Date.now() }

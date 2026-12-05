@@ -127,7 +127,7 @@ if (import.meta.env.DEV) Object.assign(window, { __player: usePlayer })
 if (import.meta.env.VITE_VERCEL_ENV === 'preview') {
   const tag = document.createElement('div')
   tag.className = 'test-build-tag'
-  tag.textContent = `Test build · ${import.meta.env.VITE_VERCEL_GIT_COMMIT_REF ?? 'dev'}`
+  tag.textContent = `Test build · ${import.meta.env.VITE_VERCEL_GIT_COMMIT_REF ?? 'dev'} · ${String(import.meta.env.VITE_VERCEL_GIT_COMMIT_SHA ?? '').slice(0, 7)}`
   document.body.append(tag)
 }
 

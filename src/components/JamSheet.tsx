@@ -6,7 +6,7 @@ import { Check, Copy, Crown, Loader2, LogOut, Play, Radio, Share2, X } from 'luc
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { trackArt } from '../lib/format'
-import { jamUrl, joinJam, leaveJam, listen, useJam } from '../lib/jam'
+import { jamUrl, joinJam, leaveJam, listen, setGuestControl, useJam } from '../lib/jam'
 import { supabase } from '../lib/supabase'
 import { useAccount } from '../lib/sync'
 import { Initials } from './Avatar'
@@ -46,7 +46,7 @@ export function JamSheet() {
 }
 
 function JamBody() {
-  const { role, code, people, following, song } = useJam()
+  const { role, code, people, following, song, control } = useJam()
   const signedIn = useAccount((s) => s.status === 'in')
   const [copied, setCopied] = useState(false)
 
@@ -90,6 +90,16 @@ function JamBody() {
             )}
           </div>
         </div>
+      )}
+
+      {role === 'host' && (
+        <label className="jam-switch">
+          <span>
+            <strong>Let everyone control the music</strong>
+            <small>{control ? 'Anyone can play, pause, skip and move the timeline.' : 'Only you can. Others can still add songs.'}</small>
+          </span>
+          <input type="checkbox" role="switch" checked={control} onChange={(e) => setGuestControl(e.target.checked)} />
+        </label>
       )}
 
       <ul className="jam-people">
