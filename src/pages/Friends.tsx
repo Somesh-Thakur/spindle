@@ -117,8 +117,8 @@ function JamCard() {
         <Radio size={20} />
       </span>
       <div>
-        <strong>{role ? `You’re in a Jam · ${n || 1} listening` : 'Listen together'}</strong>
-        <p>{role ? 'Open it to share the link or see who’s here.' : 'Start a Jam and send the link. Everyone hears the same song at the same time, and can add songs too.'}</p>
+        <strong>{role ? `Jam · ${n || 1} listening` : 'Listen together'}</strong>
+        <p>{role ? 'Share the link or see who’s here.' : 'Everyone hears the same song at the same time.'}</p>
       </div>
       <button className="btn btn-primary" onClick={openJam}>
         {role ? 'Open Jam' : 'Start a Jam'}

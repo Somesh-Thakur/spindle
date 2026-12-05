@@ -33,16 +33,32 @@ interface JamState {
   host: string | null
   role: 'host' | 'guest' | null
   people: JamPerson[]
-  /** A guest who paused stops following until they press play. */
+  /** A guest follows the host once they tap to listen; pausing stops until they play again. */
   following: boolean
+  /** What the host is playing (for a guest's "Tap to listen"). */
+  song: Track | null
   /** The Jam sheet is open. */
   open: boolean
   busy: boolean
 }
 
-export const useJam = create<JamState>(() => ({ id: null, code: null, host: null, role: null, people: [], following: true, open: false, busy: false }))
+export const useJam = create<JamState>(() => ({ id: null, code: null, host: null, role: null, people: [], following: true, song: null, open: false, busy: false }))
 
-export const openJam = () => useJam.setState({ open: true })
+/** Open the Jam panel, starting a Jam first if you're not in one: one tap. */
+export function openJam() {
+  useJam.setState({ open: true })
+  const { role, busy } = useJam.getState()
+  if (!role && !busy && supabase && useAccount.getState().status === 'in') void startJam().catch((e) => toast((e as Error).message))
+}
+
+/** A guest's tap: start playing, in step with the host. (A tap, so phones allow the sound.) */
+export function listen() {
+  if (useJam.getState().role !== 'guest') return
+  useJam.setState({ following: true })
+  quietly(() => usePlayer.getState().setPlaying(true))
+  follow()
+  seekWhenReady()
+}
 
 /** The test site shares its own address, so a Jam made there opens there. */
 const ORIGIN = import.meta.env.VITE_VERCEL_ENV === 'preview' ? location.origin : SHARE_ORIGIN
@@ -173,6 +189,7 @@ function onMessage(m: Envelope) {
   if (m.type === 'state') {
     shared = (m.q ?? []).slice(0, 60)
     last = { trackId: shared[0]?.id ?? null, playing: m.playing, t: m.t, receivedAt: Date.now() }
+    useJam.setState({ song: shared[0] ?? null })
     follow()
   } else if (m.type === 'tick') {
     if (m.id !== last.trackId) return send({ type: 'hello' }) // missed a change: ask again
@@ -221,20 +238,23 @@ function quietly(fn: () => void) {
 
 function follow() {
   const j = useJam.getState()
-  if (j.role !== 'guest' || !j.following) return
+  if (j.role !== 'guest') return
   const s = usePlayer.getState()
   const cur = s.current()
   const busy = s.resolving || s.buffering || getMode() === 'none' || !(totalTime(0) > 0)
   const todo = plan(last, { trackId: cur?.id ?? null, playing: s.isPlaying, t: position(), busy, lastSeekAt }, Date.now())
 
   if (todo.load) {
-    quietly(() =>
-      usePlayer.setState({ queue: shared, order: shared.map((_, i) => i), pos: 0, isPlaying: last.playing, currentTime: 0, queueSource: 'Jam' }),
-    )
-    seekWhenReady()
-    if (last.playing) watchStart()
+    // Not listening yet (or paused): the host's song waits, ready for one tap.
+    const play = j.following && last.playing
+    quietly(() => usePlayer.setState({ queue: shared, order: shared.map((_, i) => i), pos: 0, isPlaying: play, currentTime: 0, queueSource: 'Jam' }))
+    if (play) {
+      seekWhenReady()
+      watchStart()
+    }
     return
   }
+  if (!j.following) return
   // Same song: take the host's queue, keeping this device's copy of the current
   // song (a new copy would make the player load it again).
   if (cur && shared[0]?.id === cur.id && !sameQueue(s, shared)) {
@@ -283,7 +303,7 @@ function watchStart() {
     const started = getMode() !== 'none' && (getMode() !== 'yt' || s.videoStarted) && currentTime() > 0.3
     if (started) return
     quietly(() => usePlayer.getState().setPlaying(false))
-    toast('Tap play to join in')
+    useJam.setState({ following: false })
   }, 7000)
 }
 
@@ -298,7 +318,8 @@ function begin(id: string, code: string | null, host: string) {
   shared = []
   last = { trackId: null, playing: false, t: 0, receivedAt: 0 }
   jamGate.guest = role === 'guest'
-  useJam.setState({ id, code, host, role, people: [], following: true })
+  // A guest starts waiting for their tap to listen.
+  useJam.setState({ id, code, host, role, people: [], following: role === 'host', song: null })
   connect(id)
 }
 
@@ -320,7 +341,7 @@ export async function joinJam(code: string) {
   try {
     const j = await rpc<{ id: string; host: string }>('jam_join', { p_code: code })
     begin(j.id, code, j.host)
-    // Something to start on straight away, while the host's state arrives.
+    // Quiet until they tap to listen.
     quietly(() => usePlayer.getState().setPlaying(false))
   } finally {
     useJam.setState({ busy: false })
@@ -346,7 +367,7 @@ function finish(message: string | null) {
   clearTimeout(stuckTimer)
   disconnect()
   jamGate.guest = false
-  useJam.setState({ id: null, code: null, host: null, role: null, people: [], following: true })
+  useJam.setState({ id: null, code: null, host: null, role: null, people: [], following: true, song: null })
   if (wasGuest) {
     // Back to the listener's own music, paused.
     const b = before

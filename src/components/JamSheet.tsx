@@ -1,14 +1,14 @@
-// The Jam panel: start one, share its link or QR code, see who's listening,
-// and leave or end it. The page a Jam link opens (#/jam/<code>) is here too.
+// The Jam panel: the link and QR code to share, who's listening, and leaving.
+// The page a Jam link opens (#/jam/<code>) is here too: it joins straight away
+// and plays with one tap.
 import { AnimatePresence, motion } from 'framer-motion'
-import { Check, Copy, Crown, Link2, Loader2, LogOut, QrCode, Radio, Share2, Users, X } from 'lucide-react'
-import { useState } from 'react'
+import { Check, Copy, Crown, Loader2, LogOut, Play, Radio, Share2, X } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { jamUrl, joinJam, leaveJam, startJam, useJam } from '../lib/jam'
+import { trackArt } from '../lib/format'
+import { jamUrl, joinJam, leaveJam, listen, useJam } from '../lib/jam'
 import { supabase } from '../lib/supabase'
 import { useAccount } from '../lib/sync'
-import { useAsync } from '../lib/useAsync'
-import { usePlayer } from '../store/player'
 import { Initials } from './Avatar'
 import { SpindleQr } from './SpindleQr'
 import { toast } from './Toast'
@@ -46,40 +46,24 @@ export function JamSheet() {
 }
 
 function JamBody() {
-  const { role, code, people, following, busy } = useJam()
+  const { role, code, people, following, song } = useJam()
   const signedIn = useAccount((s) => s.status === 'in')
-  const hasSong = usePlayer((s) => !!s.current())
-  const [qr, setQr] = useState(false)
   const [copied, setCopied] = useState(false)
 
   if (!supabase || !signedIn) return <p className="jam-note">Sign in to listen together.</p>
-
-  if (!role)
+  // Starting (the Jam button starts one straight away).
+  if (!role || !code)
     return (
       <div className="jam-start">
-        <span className="jam-badge">
-          <Radio size={26} />
-        </span>
-        <strong>Listen together</strong>
-        <p>Start a Jam and send the link. Everyone who joins hears what you play, in step, on their own phone or computer. They can add songs and skip too.</p>
-        <button
-          className="btn btn-primary"
-          disabled={busy}
-          onClick={() => void startJam().catch((e) => toast((e as Error).message))}
-        >
-          {busy ? <Loader2 size={15} className="spin" /> : <Radio size={15} />} Start a Jam
-        </button>
-        {!hasSong && <p className="jam-note">Play something first, or start now and pick songs once it’s going.</p>}
+        <Loader2 size={26} className="spin" />
       </div>
     )
 
-  const url = code ? jamUrl(code) : ''
-  const host = people.find((p) => p.host)
+  const url = jamUrl(code)
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(url)
       setCopied(true)
-      toast('Jam link copied')
       setTimeout(() => setCopied(false), 1800)
     } catch {
       toast('Couldn’t copy. Select the link and copy it.')
@@ -88,133 +72,109 @@ function JamBody() {
 
   return (
     <>
-      {role === 'guest' && (
-        <p className="jam-note">
-          {following
-            ? `You’re in ${host?.name ?? 'the host'}’s Jam. Songs you add or skip go to everyone.`
-            : 'Paused just for you. Press play to catch up with everyone.'}
-        </p>
-      )}
-      {url && (
-        <>
-          <div className="share-link">
-            <Link2 size={16} />
-            <input readOnly value={url} aria-label="Jam link" onFocus={(e) => e.target.select()} />
-            <button className="btn btn-primary" onClick={copy}>
-              {copied ? <Check size={15} /> : <Copy size={15} />}
-              {copied ? 'Copied' : 'Copy'}
-            </button>
+      {role === 'guest' && !following && song && <ListenButton />}
+      {role === 'host' && (
+        <div className="jam-share">
+          <div className="jam-qr">
+            <SpindleQr value={url} size={160} />
           </div>
+          <p className="jam-note">Friends scan this, or open the link, to listen with you.</p>
           <div className="fr-invite-actions">
+            <button className="btn btn-primary" onClick={copy}>
+              {copied ? <Check size={15} /> : <Copy size={15} />} {copied ? 'Copied' : 'Copy link'}
+            </button>
             {typeof navigator.share === 'function' && (
-              <button className="btn" onClick={() => navigator.share({ title: 'Join my Jam on Spindle', text: 'Listen with me on Spindle.', url }).catch(() => {})}>
+              <button className="btn" onClick={() => navigator.share({ title: 'Join my Jam on Spindle', url }).catch(() => {})}>
                 <Share2 size={15} /> Send
               </button>
             )}
-            <button className="btn btn-ghost" onClick={() => setQr((v) => !v)} aria-expanded={qr}>
-              <QrCode size={15} /> {qr ? 'Hide QR code' : 'QR code'}
-            </button>
           </div>
-          {qr && (
-            <div className="fr-qr">
-              <SpindleQr value={url} size={180} />
-              <p className="jam-note">Scan with a phone camera to join.</p>
-            </div>
-          )}
-        </>
+        </div>
       )}
 
-      <h3 className="jam-sub">
-        <Users size={15} /> {people.length || 1} in this Jam
-      </h3>
       <ul className="jam-people">
         {people.map((p) => (
           <li key={p.user_id} className={p.online ? 'is-on' : ''}>
-            <Initials name={p.name} size={34} />
+            <Initials name={p.name} size={30} />
             <span className="jam-name">{p.name}</span>
             {p.host && (
               <em>
                 <Crown size={13} /> Host
               </em>
             )}
-            {!p.online && <small>away</small>}
           </li>
         ))}
       </ul>
 
       <button className="btn jam-leave" onClick={() => void leaveJam()}>
-        <LogOut size={15} /> {role === 'host' ? 'End Jam for everyone' : 'Leave Jam'}
+        <LogOut size={15} /> {role === 'host' ? 'End Jam' : 'Leave'}
       </button>
     </>
   )
 }
 
-/** Opened from a Jam link. Joining is a tap, which also lets phones start the sound. */
+/** The guest's one tap: the host's song, and play. */
+function ListenButton() {
+  const song = useJam((s) => s.song)
+  return (
+    <button className="jam-listen" onClick={listen}>
+      {song && <img src={trackArt(song, 120)} alt="" />}
+      <span>
+        <strong>Tap to listen</strong>
+        {song && (
+          <small>
+            {song.title} · {song.artist}
+          </small>
+        )}
+      </span>
+      <Play size={22} fill="currentColor" />
+    </button>
+  )
+}
+
+/** Opened from a Jam link: joins straight away, then one tap plays. */
 export function JamInvitePage() {
   const { code = '' } = useParams()
   const nav = useNavigate()
   const status = useAccount((s) => s.status)
-  const { data, loading, error } = useAsync(
-    async () => {
-      if (!supabase || status !== 'in') return null
-      const { data, error } = await supabase.rpc('jam_peek', { p_code: code })
-      if (error) throw error
-      return data as { name: string; count: number; status: 'ok' | 'ended' | 'self' | 'member' | 'blocked' | 'full' | 'missing' }
-    },
-    [code, status],
-  )
-  const busy = useJam((s) => s.busy)
+  const { id, role, following, song } = useJam()
+  const [error, setError] = useState<string | null>(null)
+  const tried = useRef('')
 
-  const join = async () => {
-    try {
-      await joinJam(code)
-      useJam.setState({ open: true })
-      nav('/', { replace: true })
-    } catch (e) {
-      toast((e as Error).message)
-    }
-  }
+  useEffect(() => {
+    if (status !== 'in' || tried.current === code) return
+    tried.current = code
+    joinJam(code).catch((e) => setError((e as Error).message))
+  }, [code, status])
 
-  const note: Record<string, string> = {
-    ended: 'This Jam has ended.',
-    self: 'This is your own Jam. Send the link to friends.',
-    blocked: 'You can’t join this Jam.',
-    full: 'This Jam is full (20 people).',
-    missing: 'This Jam link isn’t right. Ask for a new one.',
-  }
+  // Listening (or it's your own Jam): carry on in the app.
+  useEffect(() => {
+    if (id && (role === 'host' || following)) nav('/', { replace: true })
+  }, [id, role, following, nav])
 
   return (
     <div className="page fr-invite-page">
-      <div className="fr-card fr-invite-open">
-        {loading || status === 'loading' ? (
-          <Loader2 size={26} className="spin" />
-        ) : error || !data ? (
-          <p>Couldn’t open this Jam. Check your connection and try again.</p>
-        ) : data.status === 'ok' || data.status === 'member' ? (
+      <div className="fr-card fr-invite-open jam-invite">
+        {error ? (
           <>
-            <span className="jam-badge">
-              <Radio size={30} />
-            </span>
-            <h1>{data.name}’s Jam</h1>
-            <p>
-              {data.count} listening. Join and you’ll hear what they play, in step. You can add songs and skip too.
-            </p>
-            <div className="fr-invite-actions">
-              <button className="btn btn-primary" onClick={join} disabled={busy}>
-                {busy ? <Loader2 size={15} className="spin" /> : <Radio size={15} />} Join the Jam
-              </button>
-              <Link className="btn btn-ghost" to="/">
-                Not now
-              </Link>
-            </div>
-          </>
-        ) : (
-          <>
-            <h1>{data.status === 'missing' ? 'Jam not found' : `${data.name}’s Jam`}</h1>
-            <p>{note[data.status]}</p>
+            <h1>Can’t join</h1>
+            <p>{error}</p>
             <Link className="btn" to="/">
               Go home
             </Link>
+          </>
+        ) : role === 'guest' && song ? (
+          <>
+            <span className="jam-badge">
+              <Radio size={28} />
+            </span>
+            <h1>You’re in the Jam</h1>
+            <ListenButton />
+          </>
+        ) : (
+          <>
+            <Loader2 size={26} className="spin" />
+            <p>Joining the Jam…</p>
           </>
         )}
       </div>

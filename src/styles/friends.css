@@ -186,3 +186,20 @@
 }
 .jam-pill.is-paused { background: rgba(60, 60, 70, 0.92); }
 .ctl.is-on { color: #ff3b5c; }
+.jam-share { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.jam-qr { background: #fff; border-radius: 16px; padding: 8px; line-height: 0; }
+.jam-share .jam-note { margin: 10px 0 12px; }
+.jam-share .fr-invite-actions { justify-content: center; }
+.jam-people { margin-top: 16px; }
+.jam-listen {
+  display: flex; align-items: center; gap: 12px; width: 100%; margin: 0 0 12px; padding: 10px 16px 10px 10px;
+  border: 0; border-radius: 16px; cursor: pointer; text-align: left; color: #fff; font: inherit;
+  background: linear-gradient(135deg, #ff3b5c, #8b5cf6); box-shadow: 0 10px 30px rgba(139, 92, 246, 0.35);
+}
+.jam-listen img { width: 52px; height: 52px; border-radius: 10px; object-fit: cover; flex: none; }
+.jam-listen > span { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.jam-listen strong { font-size: 17px; }
+.jam-listen small { opacity: 0.85; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.jam-invite { text-align: center; }
+.jam-invite .jam-listen { margin-top: 14px; }
+.jam-pill.is-waiting { animation: fr-pulse 2s ease-in-out infinite; }
