@@ -12,4 +12,6 @@ export const jamGate = {
   goto: (_id: string) => {},
   /** Songs a guest added, sent to the host's queue. */
   add: (_tracks: Track[]) => {},
+  /** The listener moved the timeline (host or guest): everyone jumps there. */
+  seeked: (_t: number) => {},
 }

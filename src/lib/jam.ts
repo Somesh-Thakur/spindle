@@ -66,7 +66,8 @@ export const jamUrl = (code: string) => `${ORIGIN}/#/jam/${code}`
 
 type Msg =
   | { type: 'state'; q: Track[]; playing: boolean; t: number }
-  | { type: 'tick'; id: string | null; playing: boolean; t: number }
+  | { type: 'tick'; id: string | null; playing: boolean; t: number; jump?: boolean }
+  | { type: 'seek'; t: number }
   | { type: 'hello' }
   | { type: 'add'; tracks: Track[] }
   | { type: 'skip'; dir: 1 | -1 }
@@ -176,6 +177,14 @@ function onMessage(m: Envelope) {
         if (m.dir === 1) p.next()
         else p.prev()
         break
+      case 'seek':
+        // A guest moved the timeline: the host jumps, and so does everyone.
+        if (typeof m.t === 'number' && m.t >= 0) {
+          seekTo(m.t)
+          usePlayer.setState({ currentTime: m.t })
+          sendJump(m.t)
+        }
+        break
       case 'goto': {
         const at = p.order.findIndex((i, k) => k > p.pos && p.queue[i]?.id === m.id)
         if (at > 0) p.jumpTo(at)
@@ -194,6 +203,8 @@ function onMessage(m: Envelope) {
   } else if (m.type === 'tick') {
     if (m.id !== last.trackId) return send({ type: 'hello' }) // missed a change: ask again
     last = { ...last, playing: m.playing, t: m.t, receivedAt: Date.now() }
+    // Someone moved the timeline: jump now, not at the next catch-up.
+    if (m.jump) lastSeekAt = 0
     follow()
   }
 }
@@ -209,6 +220,11 @@ function sendState() {
     .map(slimTrack)
     .filter((t) => JSON.stringify(t).length <= 2400)
   send({ type: 'state', q, playing: s.isPlaying && q.length > 0, t: position() })
+}
+
+function sendJump(t: number) {
+  const s = usePlayer.getState()
+  send({ type: 'tick', id: s.current()?.id ?? null, playing: s.isPlaying, t, jump: true })
 }
 
 function position() {
@@ -448,6 +464,16 @@ if (supabase) {
 
   jamGate.skip = (dir) => send({ type: 'skip', dir })
   jamGate.goto = (id) => send({ type: 'goto', id })
+  jamGate.seeked = (t) => {
+    const { role } = useJam.getState()
+    if (role === 'host') sendJump(t)
+    else if (role === 'guest') {
+      // Ask the host to jump; meanwhile don't pull this device back.
+      lastSeekAt = Date.now()
+      last = { ...last, t, receivedAt: Date.now() }
+      send({ type: 'seek', t })
+    }
+  }
   jamGate.add = (tracks) => {
     send({ type: 'add', tracks: tracks.map(slimTrack) })
     toast(tracks.length === 1 ? `Added ${tracks[0].title} to the Jam` : 'Added to the Jam')

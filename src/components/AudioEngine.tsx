@@ -10,6 +10,7 @@ import { isInline, rebuildPlayer, YT_STATE, yt, ytPlayer } from '../lib/yt'
 import { DEFAULT_PALETTE, useCurrent, usePlayer } from '../store/player'
 import { toast } from './Toast'
 import { applyVolume } from '../lib/fade'
+import { jamGate } from '../lib/jamGate'
 import { useConnect } from '../lib/connectState'
 
 const st = usePlayer.setState
@@ -467,4 +468,5 @@ export function seek(sec: number) {
   const t = Math.max(0, Math.min(d - 0.5, sec))
   seekTo(t)
   st({ currentTime: t })
+  jamGate.seeked(t)
 }
