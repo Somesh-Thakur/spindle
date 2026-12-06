@@ -1,5 +1,14 @@
 [
   {
+    "id": "2026-12-06-jam",
+    "date": "2026-12-06",
+    "tag": "feature",
+    "title": "Jam: listen together",
+    "summary": "Start a Jam and everyone who joins hears the same song at the same time, on their own phone or computer. Anyone in it can play, pause, skip, move the timeline and add songs.",
+    "problem": "Listening with friends meant sending links and pressing play at the same moment. Friends could see what you played, but not hear it with you.",
+    "fix": "Tap the Jam button (on the phone home screen, in Library, on the Friends page, or in the full player). It starts straight away and shows a QR code and a link. Friends open it, tap Tap to listen, and play in step with you. The host can turn off Let everyone control the music, so others can only add songs. Up to 20 people can join. Members see each other's names, never emails. A Jam ends when the host ends it, or after 12 hours. On iPhone, joining needs one tap before the sound starts."
+  },
+  {
     "id": "2026-12-04-background-mode",
     "date": "2026-12-04",
     "tag": "feature",
